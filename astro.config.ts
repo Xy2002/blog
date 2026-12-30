@@ -8,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import keystatic from "@keystatic/astro";
-import cloudflare from "@astrojs/cloudflare";
+import node from "@astrojs/node";
 import sitemap from "@astrojs/sitemap";
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
 import rehypeCallouts from "rehype-callouts";
@@ -26,7 +26,7 @@ import {
 import config from "./astro-paper.config";
 
 export default defineConfig({
-  adapter: cloudflare({ prerenderEnvironment: "node" }),
+  adapter: node({ mode: "standalone" }),
   site: config.site.url,
   integrations: [
     react(),
