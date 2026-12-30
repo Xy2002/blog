@@ -10,25 +10,25 @@
   --font-app: var(--font-google-sans-code);
 }
 
-/* Light theme values — Vercel Geist gray scale */
+/* Light theme values — Nuxt design system */
 :root,
 [data-theme="light"] {
   --background: #ffffff;
-  --foreground: #171717;
-  --accent: #171717;
+  --foreground: #020420;
+  --accent: #00a155;
   --accent-foreground: #ffffff;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --border: #eaeaea;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
 }
 
-/* Dark theme values — Vercel Geist gray scale */
+/* Dark theme values — Nuxt design system */
 [data-theme="dark"] {
-  --background: #000000;
-  --foreground: #ededed;
-  --accent: #ededed;
-  --accent-foreground: #000000;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --border: #333333;
+  --background: #020420;
+  --foreground: #f8fafc;
+  --accent: #00dc82;
+  --accent-foreground: #020420;
+  --muted: #0f172a;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
 }
