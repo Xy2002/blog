@@ -1,102 +1,107 @@
 ---
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
-title: "new"
+title: "new 做了什么"
 slug: new-operator
 featured: false
-draft: true
+draft: false
 tags:
   - JavaScript
-description: "MDN 中对 new 的定义 new 运算符允许开发者创建一个用户定义对象类型的实例，或一个具有构造函数的内置对象类型的实例。"
+description: "new User() 背后其实是四步：建空对象、接原型、绑 this 执行构造函数、决定返回谁。手写一遍就清楚了，顺带看 new.target 和哪些内置对象不能 new。"
 ---
 
-> **MDN 中对 new 的定义**
-> `new`  运算符允许开发者创建一个用户定义对象类型的实例，或一个具有构造函数的内置对象类型的实例。
+写 `new User("tom")` 的时候，构造函数里明明没有 return，却拿到了一个带 name 的对象。这个对象是谁建的，`this` 又是怎么指过去的？
 
-## 参数
+其实 `new` 做的事不多，一共四步：
 
-constructor
+1. 创建一个空对象
+2. 把这个对象的原型指向构造函数的 `prototype` 属性（前提是 `prototype` 是对象，否则原型是 `Object.prototype`）
+3. 以这个对象为 `this` 执行构造函数，参数照常传进去
+4. 构造函数返回对象或函数，就用那个返回值；返回原始值或者没 return，就用第 1 步建的对象
 
-一个类或函数，用于指定对象实例的类型。表达式可以是任何具有足够优先级的项，包括标识符、属性访问或另一个  `new`  表达式，但不允许使用可选链。
+第 4 步最容易被忽略。构造函数里写 `return { name: "override" }`，`new` 出来的就不是 `this` 那个对象了，`this` 上挂的属性全部作废。写 `return 42` 则没事，42 被丢掉，还是返回新对象。
 
-`arg1`, `arg2`, …, `argN`
+## 手写 new
 
-一个将传递给  `constructor`  的值列表。 `new Foo`  等同于  `new Foo()` ，即，如果未指定参数列表， `Foo`  将无参数被调用。
+把四步翻译成代码，就是手写版：
 
-## 描述
-
-当使用  `new`  关键字调用函数时，该函数将用作构造函数。 `new`  将执行以下操作：
-
-1. 创建一个空白的、简单的 JavaScript 对象。为了方便，我们称之为  `newInstance` 。
-2. 将  `newInstance`  的 `Prototype` 指向构造函数的  `prototype`  属性，如果  `prototype`  是一个  `Object` 。否则， `newInstance`  将保持为一个简单的对象，其 `Prototype` 为  `Object.prototype` 。
-3. 使用给定的参数执行构造函数，绑定  `newInstance`  作为  `this`  上下文（即，构造函数中的所有  `this`  引用现在都指向  `newInstance` ）。
-4. 如果构造函数返回非原始值，则该返回值成为整个  `new`  表达式的结果。否则，如果构造函数不返回任何内容或返回原始值，则返回  `newInstance` 。（通常构造函数不会返回值，但它们可以选择这样做以覆盖正常的对象创建过程。）
-
-> **注意**
-> 添加到构造函数的  `prototype`  属性的属性/对象因此对所有从构造函数创建的实例都是可访问的。
-
-类只能使用  `new`  运算符进行实例化——如果没有  `new`  调用类将抛出  `TypeError` 。
-
-### 手写 new
-
-#### 实现思路
-
-1.  检查 Constructor 是否为函数
-2.  创建一个新对象，并将其原型链接到构造函数的 prototype 对象
-3.  将构造函数的作用域赋给新对象 (即 this 指向 newInstance)，并执行构造函数，使用 apply 方法，将 this 指向 newInstance，并将参数数组 args 传递给构造函数
-4.  判断构造函数的返回值类型。如果构造函数显式返回了一个对象或函数，则返回该对象或函数。否则，返回新创建的对象 newInstance
-
-```JavaScript
-function customNew(Constructor, …args) {
-  // 步骤 1: 检查 Constructor 是否为函数
-  if (typeof Constructor !== 'function') {
+```js
+function customNew(Constructor, ...args) {
+  if (typeof Constructor !== "function") {
     throw new TypeError(`${Constructor} is not a constructor`);
   }
-
-  // 步骤 2: 创建一个新对象，并将其原型链接到构造函数的 prototype 对象
-  // Object.create() 是实现这一步的理想方法
-  const newInstance = Object.create(Constructor.prototype);
-
-  // 步骤 3: 将构造函数的作用域赋给新对象 (即 this 指向 newInstance)，并执行构造函数
-  // 使用 apply 方法，将 this 指向 newInstance，并将参数数组 args 传递给构造函数
-  const result = Constructor.apply(newInstance, args);
-
-  // 步骤 4: 判断构造函数的返回值类型
-  // 如果构造函数显式返回了一个对象或函数，则返回该对象或函数
-  // 否则，返回新创建的对象 newInstance
-  if ((typeof result === 'object' && result !== null) || typeof result === 'function') {
-    return result;
-  } else {
-    return newInstance;
-  }
+  const instance = Object.create(Constructor.prototype);
+  const result = Constructor.apply(instance, args);
+  const isObject =
+    (typeof result === "object" && result !== null) ||
+    typeof result === "function";
+  return isObject ? result : instance;
 }
+
+function User(name) {
+  this.name = name;
+}
+User.prototype.sayHi = function () {
+  return `hi, ${this.name}`;
+};
+
+const u = customNew(User, "tom");
+u.sayHi(); // "hi, tom"
+u instanceof User; // true
 ```
+
+可以看出 `Object.create(Constructor.prototype)` 一行就把第 1、2 步做完了，新对象的原型直接接好。`instanceof` 能返回 true，靠的也是这条原型链。
+
+但是手写版和真 `new` 有个差距：它没法处理 class。class 的构造函数有内部标记，只能被 `new` 调用，`Constructor.apply(...)` 会直接抛 TypeError。箭头函数同理，它没有 `prototype`，也不能被 `new`。手写 new 只适合理解原理，实际代码里没有替代 `new` 的理由；想不写 `new` 就拿到实例，常见做法是工厂函数，内部还是 `new` 或者 `Object.create`，只是把这一步藏起来。
+
+还有一个细节：`new Foo` 和 `new Foo()` 等价，不写括号就是无参调用。`new` 后面不能跟可选链，`new Foo?.()` 是语法错误。
+
+## 忘了写 new 会怎样
+
+普通函数忘了 `new`，不会报错，只会出怪事：
+
+```js
+function User(name) {
+  this.name = name;
+}
+const u = User("tom"); // u 是 undefined
+// 非严格模式下 this 指向全局，window.name 被改成了 "tom"
+```
+
+严格模式下 `this` 是 undefined，给它挂属性直接抛错，反而好排查。class 更干脆，不用 `new` 调用直接抛 TypeError。判断是老式构造函数还是 class，从报错就能看出来。
 
 ## new.target
 
-一个函数可以通过检查  `new.target`  来判断它是否以  `new`  被调用。 `new.target`  只有在函数没有被  `new`  调用时才是  `undefined` 。例如，你可以有一个在调用和构造时行为不同的函数：
+函数内部可以用 `new.target` 判断这次是不是被 `new` 调用的。普通调用时它是 undefined，`new` 调用时它指向构造函数本身。这个时候就能让同一个函数两种调用方式返回不同东西：
 
-```JavaScript
+```js
 function Car(color) {
   if (!new.target) {
-    // Called as function.
     return `${color} car`;
   }
-  // Called with new.
   this.color = color;
 }
 
-const a = Car("red"); // a is "red car"
-const b = new Car("red"); // b is `Car { color: "red" }`
+Car("red"); // "red car"
+new Car("red"); // Car { color: "red" }
 ```
 
-在 ES6 引入类之前，大多数 JavaScript 内置对象都是可调用的，同时也是可构造的，尽管其中许多表现出不同的行为。举几个例子：
+实际用途主要是防御：构造函数发现没被 `new` 调用时，自动补一个 `new` 返回，或者直接抛错提醒。比起事后查全局变量被谁污染了，在入口拦住省事得多。
 
--   `Array()` 、 `Error()`  和  `Function()`  在作为函数或构造函数调用时行为相同。
--   `Boolean()` 、 `Number()`  和  `String()`  在被调用时将其参数强制转换为相应的原始类型，并在构建时返回包装对象。
--   `Date()`  调用时返回一个表示当前日期的字符串，相当于  `new Date().toString()` 。
+## 哪些能 new，哪些不能
 
-在 ES6 之后，语言对哪些是构造函数、哪些是函数更加严格。例如：
+内置对象在这件事上分三类，记混了就抛 TypeError：
 
--   `Symbol()`  和  `BigInt()`  只能在没有  `new`  的情况下调用。尝试构造它们将抛出  `TypeError` 。
--   `Proxy`  和  `Map`  只能使用  `new`  来构建。尝试调用它们将抛出  `TypeError` 。
+- 两种都行，行为还一样：`Array()`、`Error()`、`Function()`
+- 两种都行，行为不同：`Number(1)` 返回原始值 1，`new Number(1)` 返回包装对象；`String`、`Boolean` 同理。`Date()` 返回当前时间的字符串，`new Date()` 返回 Date 对象
+- 只能一种：`Symbol()` 和 `BigInt()` 只能当函数调用，`new Symbol()` 报错；`Map`、`Set`、`Proxy`、`Promise` 只能 `new`，直接调用报错
+
+再来看看包装对象这个坑：`new Boolean(false)` 造出来的是对象，对象转布尔永远是 true，所以 `if (new Boolean(false))` 会进分支。日常代码里没人需要包装对象，转换类型用 `Number()`、`String()` 这种函数调用形式就够了。
+
+## Reflect.construct 这个替代写法
+
+参数个数不固定、要把数组展开传给构造函数时，老写法是 `new (Function.prototype.bind.apply(User, [null, ...args]))`，绕且难读。现在有 `Reflect.construct(User, args)`，效果等同于 `new User(...args)`，而且能传第三个参数指定新对象的原型来自哪个构造函数，继承场景里模拟 `super` 行为时用得上。判断标准很简单：参数写死在调用处，用 `new`；参数是运行时拼出来的数组，用 Reflect.construct。两者造出的对象没有区别，instanceof 和原型链都一致。
+
+反过来，想禁止某个函数被 `new`，在函数里查 `new.target`，有值就抛错。工具函数、纯计算函数加上这一句，能挡住误用；class 不需要，它默认就只能被 new，普通函数默认两种都行，约束要自己加。
+
+最后留一个边界：`new` 解决的是建对象加接原型，构造函数里做太多事（发请求、绑事件）会让对象建出来就带副作用，测试时很难单独构造。构造函数只赋值，初始化逻辑拆成单独的方法或者工厂函数，后面改起来轻一点。

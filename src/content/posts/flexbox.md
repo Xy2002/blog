@@ -4,309 +4,76 @@ pubDatetime: 2026-03-19T10:23:17Z
 title: "Flexbox"
 slug: flexbox
 featured: false
-draft: true
+draft: false
 tags:
   - CSS
-description: "Flexbox，全称 Flexible Box Layout Module（弹性盒子布局模块），是一种用于在单个维度（行或列）上对齐和分布项目空间的 CSS 布局模型。它使得在不同屏幕尺寸和设备上创建…"
+description: "导航栏横排、卡片等高、剩余空间怎么分，这些一维排列问题用 Flexbox 解；主轴交叉轴、flex 三个分量和 min-width: auto 是最容易翻车的地方。"
 ---
 
-## 引言
+导航栏几个链接横排，中间留白自动撑开；一排卡片内容多少不一，高度却要对齐；头像固定 40px，旁边的文字区占满剩下的宽度。这类「一排东西怎么分空间」的问题，就是 Flexbox 的地盘。
 
--   Flexbox 是 CSS 中许多"布局模式"之一，例如 Flow 布局或 Positioned 布局。
--   当我们有若干事物，并希望控制它们沿主要轴（水平或垂直）分布时，Flexbox 是最方便的。
--   即使 CSS Grid 已经获得广泛的浏览器支持，Flexbox 仍然相关。它适用于不同的工作：CSS Grid 最适合二维布局，而 Flexbox 为单维工作提供了更多的灵活性。
--   当我们对元素应用  `display: flex`  时，我们会切换该元素子元素的"Flexbox"布局算法。父元素仍然使用 Flow Layout。
+给父元素写 `display: flex`，它的直接子元素变成 flex item，排列规则从 Flow Layout 切换成 Flexbox 算法。父元素自己在页面里还是按 Flow Layout 占位置，变的只是它内部。`display: inline-flex` 是行内版本，容器本身像内联元素一样跟文字排在一起，内部规则不变。
 
-## 简介
+## 主轴和交叉轴
 
-Flexbox，全称 Flexible Box Layout Module（弹性盒子布局模块），是一种用于在单个维度（行或列）上对齐和分布项目空间的 CSS 布局模型。它使得在不同屏幕尺寸和设备上创建动态且响应式的布局变得更加容易。
+Flexbox 沿两个轴工作。主轴是 item 排列的方向，由 `flex-direction` 决定，默认 `row` 水平排列；`column` 改成垂直排列，`row-reverse` 和 `column-reverse` 反转方向。交叉轴和主轴垂直。
 
-### 核心概念
+记住这个对应关系，后面所有对齐属性就不用死记：`justify-content` 管主轴，`align-items` 管交叉轴。`flex-direction: column` 时主轴变垂直，`justify-content` 就管垂直分布，`align-items` 管水平对齐。很多「align-items 怎么没居中」的困惑，都是忘了方向已经转了。
 
-理解 Flexbox 的关键在于掌握两个核心概念：**Flex 容器（Flex Container）** 和 **Flex 项目（Flex Items）**。
+## 容器属性
 
--   **Flex 容器 (Flex Container):** 应用了 `display: flex` 或 `display: inline-flex` 的父元素。
--   **Flex 项目 (Flex Items):** Flex 容器的直接子元素。
+`justify-content` 控制主轴上的分布，常用值：`flex-start` 靠左（主轴起点），`center` 居中，`space-between` 两端贴边、中间等距，`space-around` 每个 item 两侧留白相等，`space-evenly` 所有间隔完全相等。导航栏 logo 靠左、菜单靠右，中间不放东西，用 `space-between` 一行搞定，不用给谁加 `margin-left: auto`。但是 item 数量会变、又要某个元素单独靠右时，`margin-left: auto` 更稳，它只推自己，不受其他 item 影响。
 
-Flex 布局有两个主要的轴：
+`align-items` 控制交叉轴对齐：默认 `stretch` 把 item 拉伸到容器高度，卡片等高靠的就是它，前提是 item 没写死高度。`center` 垂直居中，头像和文字对齐用这个。`flex-start`、`flex-end` 贴边。`baseline` 按文字基线对齐，字号不同的几段文字并排时用得上。
 
--   **主轴 (Main Axis):** Flex 项目沿着主轴排列。主轴的方向由 `flex-direction` 属性决定（默认为水平方向）。
--   **交叉轴 (Cross Axis):** 垂直于主轴的轴。
+baseline 有个 Safari 的坑：文本输入框里没有文字时，基线划在哪，各浏览器不一致，Safari 尤其明显，输入框会和旁边的 label 错开一截。给输入框加 placeholder 能绕过去，反正多数输入框本来就该有 placeholder。
 
-### Flex 容器属性
+`flex-wrap` 决定放不下时换不换行。默认 `nowrap`，所有 item 挤在一行，挤不下就缩小或溢出。`wrap` 允许换行，标签列表、图片墙这类数量不定的横排用它。换行之后 `align-content` 才生效，它管多行整体在交叉轴上怎么分布，值和 `justify-content` 一套。单行时写 `align-content` 没有任何效果，这是个常见误会：想让单行垂直居中，写的是 `align-items: center`。
 
-这些属性应用于 Flex 容器，用于控制其内部 Flex 项目的排列方式。
-
-#### 1. `display`
-
-将一个元素定义为 Flex 容器。
-
--   `flex`: 将元素变为块级 Flex 容器。
--   `inline-flex`: 将元素变为行内 Flex 容器。
+item 之间的间距用 `gap`，不用再给每个 item 写 margin 再处理最后一个的尾巴：
 
 ```css
-.container {
-  display: flex; /* 或者 inline-flex */
-}
-```
-
-#### 2. `flex-direction`
-
-定义主轴的方向，即 Flex 项目在容器中的排列方向。
-
--   `row` (默认值): 主轴为水平方向，项目从左到右排列。
--   `row-reverse`: 主轴为水平方向，项目从右到左排列。
--   `column`: 主轴为垂直方向，项目从上到下排列。
--   `column-reverse`: 主轴为垂直方向，项目从下到上排列。
-
-```css
-.container {
-  flex-direction: row; /* row | row-reverse | column | column-reverse */
-}
-```
-
-#### 3. `flex-wrap`
-
-定义当 Flex 项目在单行放不下时如何换行。
-
--   `nowrap` (默认值): 所有项目都在一行显示，可能会溢出容器。
--   `wrap`: 项目在需要时换行，从上到下。
--   `wrap-reverse`: 项目在需要时换行，从下到上。
-
-```css
-.container {
-  flex-wrap: nowrap; /* nowrap | wrap | wrap-reverse */
-}
-```
-
-#### 4. `flex-flow` (简写属性)
-
-`flex-direction` 和 `flex-wrap` 的简写形式。
-
-```css
-.container {
-  flex-flow: <flex-direction> <flex-wrap>;
-  /* 例如: flex-flow: row wrap; */
-}
-```
-
-#### 5. `justify-content`
-
-定义 Flex 项目在主轴上的对齐方式。
-
--   `flex-start` (默认值): 项目向主轴起点对齐。
--   `flex-end`: 项目向主轴终点对齐。
--   `center`: 项目在主轴上居中对齐。
--   `space-between`: 项目在主轴上均匀分布，第一个项目在起点，最后一个项目在终点，项目之间的间隔相等。
--   `space-around`: 项目在主轴上均匀分布，每个项目两侧的间隔相等（因此项目之间的间隔是两端间隔的两倍）。
--   `space-evenly`: 项目在主轴上均匀分布，所有项目之间的间隔以及项目与容器边缘的间隔都相等。
-
-```css
-.container {
-  justify-content: flex-start; /* flex-start | flex-end | center | space-between | space-around | space-evenly */
-}
-```
-
-#### 6. `align-items`
-
-定义 Flex 项目在交叉轴上的对齐方式。
-
--   `stretch` (默认值): 如果项目未设置高度或设置为 `auto`，则项目将拉伸以填满容器的交叉轴。
--   `flex-start`: 项目向交叉轴起点对齐。
--   `flex-end`: 项目向交叉轴终点对齐。
--   `center`: 项目在交叉轴上居中对齐。
--   `baseline`: 项目根据其内容的基线对齐。
-
-> **在 Safari 上的错误**
-> 如果一个文本输入框内没有任何文字，其基线应当划在何处？大多数浏览器会保持基线一致，无论文本输入框中是否有文本（或占位符），但 Safari 则独树一帜。
-> 在 Safari 中，输入框有文本时：
-> ![image.png](https://bucket.naiquoy.com/2025/05/7ce902dc318753e3db39a89ef1fcdb1d.png)
-> 在 Safari 中，输入框有文本时：
-> ![image.png](https://bucket.naiquoy.com/2025/05/043d83d4acb0a40cea1077ff36a6ed5c.png)
-> 为了解决这个问题，我们可以使用`placehoder`。无论如何，对于大多数输入来说，使用占位符文本都是很好的做法。
-
-```
-.container {
-  align-items: stretch; /* stretch | flex-start | flex-end | center | baseline */
-}
-```
-
-#### 7. `align-content`
-
-当 Flex 容器内有多行（即 `flex-wrap` 为 `wrap` 或 `wrap-reverse`）时，定义这些行在交叉轴上的对齐方式。如果只有一行，此属性无效。
-
--   `stretch` (默认值): 各行将拉伸以占据剩余空间。
--   `flex-start`: 各行向交叉轴起点堆叠。
--   `flex-end`: 各行向交叉轴终点堆叠。
--   `center`: 各行在交叉轴上居中。
--   `space-between`: 各行均匀分布，第一行在交叉轴起点，最后一行在交叉轴终点，行之间的间隔相等。
--   `space-around`: 各行均匀分布，每行两侧的间隔相等。
--   `space-evenly`: 各行均匀分布，所有行之间的间隔以及行与容器边缘的间隔都相等。
-
-```
-.container {
-  align-content: stretch; /* stretch | flex-start | flex-end | center | space-between | space-around | space-evenly */
-}
-```
-
-### Flex 项目属性
-
-这些属性应用于 Flex 项目，用于控制它们在 Flex 容器中的行为。
-
-#### 1. `order`
-
-定义 Flex 项目的排列顺序。数值越小，排列越靠前，默认为 0。可以接受负值。
-
-```
-.item {
-  order: 0; /* 整数值 */
-}
-```
-
-#### 2. `flex-grow`
-
-定义 Flex 项目的放大比例。默认为 0，即如果存在剩余空间，也不放大。
-
-如果所有项目的 flex-grow 都为 1，则它们将等分剩余空间。如果一个项目的 flex-grow 为 2，其他项目为 1，则前者占据的剩余空间将比其他项多一倍。
-
-```
-.item {
-  flex-grow: 0; /* 非负数值 */
-}
-```
-
-#### 3. `flex-shrink`
-
-定义 Flex 项目的缩小比例。默认为 1，即如果空间不足，该项目将缩小。
-
-如果所有项目的 flex-shrink 都为 1，当空间不足时，都将等比例缩小。如果一个项目的 flex-shrink 为 0，其他项目都为 1，则空间不足时，前者不缩小。
-
-```
-.item {
-  flex-shrink: 1; /* 非负数值 */
-}
-```
-
-#### 4. `flex-basis`
-
-定义在分配多余空间之前，项目占据的主轴空间（main size）。可以是长度值（如 20%, 5rem 等）或关键字 auto（默认值，表示项目本来的大小）。
-
-如果设置为 0，则项目不占据空间，所有空间都将根据 flex-grow 比例分配。
-
-```
-.item {
-  flex-basis: auto; /* 长度值 | auto */
-}
-```
-
-#### 5. `flex` (简写属性)
-
-flex-grow, flex-shrink 和 flex-basis 的简写形式。
-
-默认值为 0 1 auto (不放大，可缩小，基于自身大小)。
-
-建议优先使用这个简写属性。
-
-两个快捷值：
-
--   `auto`: 等同于 `1 1 auto` (可放大，可缩小，基于自身大小)
--   `none`: 等同于 `0 0 auto` (不放大，不缩小，基于自身大小)
--   单个数字值（如 `flex: 1;`）: 表示 `flex-grow: 1; flex-shrink: 1; flex-basis: 0%;`
-
-```
-.item {
-  flex: <flex-grow> <flex-shrink> <flex-basis>;
-  /* 例如: flex: 1 1 auto; */
-  /* 例如: flex: 1; (等同于 1 1 0%) */
-  /* 例如: flex: auto; (等同于 1 1 auto) */
-}
-```
-
-#### 6. `align-self`
-
-允许单个 Flex 项目覆盖其父容器的 align-items 属性。
-
-其值与 align-items 相同，外加一个 auto (默认值)，表示继承父元素的 align-items 属性。
-
--   `auto` (默认值)
--   `stretch`
--   `flex-start`
--   `flex-end`
--   `center`
--   `baseline`
-
-```
-.item {
-  align-self: auto; /* auto | stretch | flex-start | flex-end | center | baseline */
-}
-```
-
-### 简单示例
-
-#### 示例 1: 水平居中导航栏
-
-````
-<nav class="nav-container">
-  <a href="#" class="nav-item">首页</a>
-  <a href="#" class="nav-item">产品</a>
-  <a href="#" class="nav-item">关于我们</a>
-  <a href="#" class="nav-item">联系方式</a>
-</nav>
-```css
-.nav-container {
+.toolbar {
   display: flex;
-  justify-content: center; /* 项目在主轴（水平）上居中 */
-  align-items: center;    /* 项目在交叉轴（垂直）上居中 (如果导航栏有高度) */
-  background-color: #f0f0f0;
-  padding: 10px;
+  align-items: center;
+  gap: 12px;
 }
+```
 
-.nav-item {
-  margin: 0 10px;
-  text-decoration: none;
-  color: #333;
-}
-````
+`flex-flow` 是 `flex-direction` 和 `flex-wrap` 的简写，`flex-flow: row wrap` 这种写法能省一行，但是可读性一般，拆开写更清楚。
 
-#### 示例 2: 卡片等高布局
+## flex-grow、flex-shrink、flex-basis
 
-````
-<div class="card-container">
-  <div class="card">
-    <h3>卡片1</h3>
-    <p>这是一些内容，让这个卡片比其他卡片高一点。</p>
-  </div>
-  <div class="card">
-    <h3>卡片2</h3>
-    <p>简短内容。</p>
-  </div>
-  <div class="card">
-    <h3>卡片3</h3>
-    <p>中等长度的内容。</p>
-  </div>
-</div>
-```css
-.card-container {
-  display: flex;
-  align-items: stretch; /* 使所有卡片高度一致，拉伸以填充容器 */
-  gap: 15px; /* 项目之间的间距 */
-}
+item 自己的尺寸由三个属性决定：`flex-basis` 是分配空间之前的初始大小，默认 `auto` 即内容大小；`flex-grow` 是剩余空间的分配比例，默认 0 不放大；`flex-shrink` 是空间不够时的收缩比例，默认 1 等比缩小。
 
-.card {
-  flex: 1; /* 所有卡片等分容器宽度 */
-  border: 1px solid #ccc;
-  padding: 15px;
-  background-color: #fff;
-}
-````
+拿数字算一遍。容器宽 600px，三个 item 的 basis 都是 100px，grow 分别是 1、1、2。初始占用 300px，剩余 300px 按 1:1:2 分，分别多拿 75、75、150，最终宽度 175、175、250。grow 分的是剩余空间，不是总宽度，这是最容易算错的一点。
 
-### 总结
+收缩同理但多一层权重：实际收缩量和 `flex-shrink × flex-basis` 成正比。两个 item basis 分别 200px 和 100px，shrink 都是 1，容器只剩 240px，要砍掉 60px，砍的比例是 2:1，分别少 40 和 20，最终 160 和 80。basis 大的砍得多，所以 shrink 相同不等于砍掉的像素相同。
 
-Flexbox 提供了一种高效的方式来：
+日常写简写 `flex` 就够了，它依次是 grow、shrink、basis。几个常用值：
 
--   **对齐项目：** 轻松实现水平和垂直居中，以及各种对齐方式。
--   **分配空间：** 灵活地控制项目如何占据可用空间，以及如何缩小以适应有限空间。
--   **调整顺序：** 在不改变 HTML 结构的情况下，通过 CSS 调整项目的显示顺序。
--   **创建响应式布局：** 结合媒体查询，可以轻松适应不同屏幕尺寸。
+- `flex: 1` 等于 `1 1 0%`，basis 为 0，宽度完全按 grow 比例分，等宽分栏用它
+- `flex: auto` 等于 `1 1 auto`，先按内容大小占位，剩余空间再平分，内容多的 item 底子更大
+- `flex: none` 等于 `0 0 auto`，不放大不缩小，固定尺寸的头像、图标用它
 
-虽然现在有了 CSS Grid 布局，但 Flexbox 在一维布局场景下依然非常有用且强大。两者通常可以结合使用，以发挥各自的优势。
+`flex: 1` 和 `flex: auto` 的区别在 basis：一个从 0 起算，一个从内容起算。三个卡片想严格等宽用 `flex: 1`；想让长标题的卡片本来就宽一点，用 `flex: auto`。选错的表现是卡片宽度莫名不等，查半天发现是 basis 在作怪。
+
+## item 属性里剩下的
+
+`order` 改排列顺序，数值小的靠前，默认 0，可以为负。视觉顺序变了，DOM 顺序没变，键盘 Tab 和读屏软件走的还是 DOM 顺序。拿 order 做响应式重排时，这个不一致会坑到无障碍，重要内容别靠它调顺序。
+
+`align-self` 让单个 item 覆盖容器的 `align-items`。一排卡片整体 stretch，其中一张想贴顶，写 `align-self: flex-start` 就行，不用动容器。
+
+## 最常见的溢出坑
+
+flex item 默认 `min-width: auto`，意思是它不会被压缩到内容宽度以下。文字区里有一串不换行的长 URL 或者长英文单词时，item 撑破容器，旁边的元素被挤出屏幕，`flex-shrink: 1` 写了也不管用，因为 min-width 拦在前面。
+
+解法是给 item 写 `min-width: 0`，允许它缩到内容以下，再配合 `overflow: hidden` 或 `text-overflow: ellipsis` 处理文字。`flex-direction: column` 时对应的是 `min-height: 0`，内部滚动区域不生效多半是它。记住这条：flex 布局里出现「怎么都缩不下去」，先查 min-width。
+
+另一个坑是百分比高度。item 的 `height: 100%` 要求容器有确定高度，容器高度靠内容撑开时百分比算不出来，表现是高度塌陷。等高需求优先靠 `stretch`，别绕道百分比。
+
+## 和 Grid 怎么选
+
+Flexbox 管一维，Grid 管二维。判断方法：排列方向只有一个、item 尺寸由内容决定、需要按剩余空间弹性分配，用 Flexbox，比如导航、工具栏、表单行。行列都要对齐、布局先于内容定好，用 Grid，比如整页骨架、卡片矩阵、相册。两者经常嵌套：页面骨架 Grid，骨架里面的导航栏 Flexbox，各管一层。
+
+边界也清楚：Flexbox 做不了跨行跨列的对齐，换行后的第二行和第一行列宽对不齐，那是 Grid 的活；Grid 做弹性分配不如 Flexbox 顺手，内容驱动的横排硬用 Grid 会写一堆模板列。选的时候看问题是一维还是二维，别看哪个属性记得熟。

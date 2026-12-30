@@ -4,93 +4,76 @@ pubDatetime: 2026-03-19T07:47:32Z
 title: "层叠上下文"
 slug: stacking-context
 featured: false
-draft: true
+draft: false
 tags:
   - CSS
-description: "层叠上下文可以通过以下几种方式形成："
+description: "z-index 写到 9999 还被盖住，多半是父元素形成了层叠上下文，子元素的 z-index 只在父级内部有效。"
 ---
 
-> **MDN 中的定义 [层叠上下文 - CSS：层叠样式表 | MDN](https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_positioned_layout/Understanding_z-index/Stacking_context)**
-> 我们假定用户正面向（浏览器）视窗或网页，而 HTML 元素沿着其相对于用户的一条虚构的 z 轴排开，**层叠上下文**就是对这些 HTML 元素的一个三维构想。众 HTML 元素基于其元素属性按照优先级顺序占据这个空间。
+弹窗的 z-index 写了 9999，还是被导航栏盖住。再把数值加大也没用，因为问题不在数值大小，在层叠上下文。
 
-**层叠上下文**是 HTML 元素沿相对于用户的假想 z 轴沿着的三维概念化，HTML 元素根据元素属性按优先级顺序占用此空间。
+层叠上下文可以理解成一个独立的堆叠分组。元素一旦形成层叠上下文，它和它的所有子元素在父级里作为一个整体参与排序，子元素的 z-index 只在组内有效，跨不出组。弹窗 z-index 9999 所在的组如果整体排在导航栏的组下面，组内数值再大也翻不了身。
 
-## 形成层叠上下文
+## 哪些情况形成层叠上下文
 
-层叠上下文可以通过以下几种方式形成：
+常见的触发条件：
 
-1. **根元素**：HTML 文档的根元素 `<html>` 总是形成一个层叠上下文。
-2. **定位元素**：任何具有非 `static` 定位（`relative`, `absolute`, `fixed`, `sticky`）的元素都会创建一个新的层叠上下文，尤其是当 `z-index` 属性值不是 `auto` 时。
-3. **`flex` 和 `grid` 布局**：采用`flex`或`grid`布局，且 z-index 不为`auto`的元素会创建一个新的层叠上下文。
-4. **`opacity` 属性值小于 1**：元素的 `opacity` 属性值小于 1 也会创建一个新的层叠上下文，因为不透明度是在元素渲染完成后，再进行处理的属性。元素（包括其后代）渲染到 RGBA 离屏图像后，再将离屏渲染混合到当前合成渲染中。
-5. **`transform` 或 `filter` 等属性非 `none`**：如果元素的属性值为 `transform` , `filter` ,`backdrop-filter`, perspective ,`clip-path`,`mask/mask-image/mask-border` 不为 `none`，那么该元素会创建一个新的层叠上下文。
-6. **`isolation` 属性**：CSS 属性 `isolation` 可以显式地控制一个元素是否创建隔离的层叠上下文，当`isolation`为`isolate` 的时候就代表显示的指定了该元素需要创建隔离的层叠上下文。
-7. **`mix-blend-mode` 和 `background-blend-mode` 属性**：当这些属性被设置为除了 `normal` 以外的值时，也会创建新的层叠上下文。
-8. **`contain`属性为`layout`或`paint`**: contain 属性值为 layout、paint 或包含它们其中之一的合成值（比如 contain: strict、contain: content）的元素。
+- 根元素 `<html>`，天然一个。
+- `position: relative/absolute` 且 `z-index` 不是 `auto`。注意只写 position 不写 z-index 不形成，这是最容易记错的一条。
+- `position: fixed` 或 `sticky`，不写 z-index 也形成。
+- flex 或 grid 容器的子元素，且 `z-index` 不是 `auto`。这时候子元素不用定位，z-index 直接生效。
+- `opacity` 小于 1。哪怕 0.99，也形成。动画里 opacity 从 1 淡出，中间帧突然形成层叠上下文，子元素的堆叠关系会跟着变，闪烁类 bug 经常出在这里。
+- `transform`、`filter`、`backdrop-filter`、`perspective`、`clip-path`、`mask` 不为 `none`。
+- `isolation: isolate`，专门用来显式创建。
+- `mix-blend-mode` 不为 `normal`。
+- `contain: layout`、`contain: paint` 或包含它们的组合值，比如 `contain: strict`。
+- `will-change` 指定了上面这些属性，或者 `z-index`。
 
-创建层叠上下文后，这些上下文内部的元素将按照 `z-index` 属性值决定它们在 z 轴上的堆叠顺序。如果没有明确指定 `z-index`，那么元素将按照它们在文档流中的顺序堆叠。
+可以看出触发条件远不止定位加 z-index。给一个容器加了 transform 做动画，顺带就把它变成了一个堆叠分组，里面的下拉菜单 z-index 再高也出不去。排查盖不住的问题时，要查的是祖先链上有没有这些属性，而不是继续加数值。
 
-子元素的 z-index 值只在其**父级层叠上下文**中有效，且每个层叠上下文是自包含的，当它们参与层叠时会作为一个整体看待。这意味着子级层叠上下文的 z-index 值不会影响其他层叠上下文之外的元素。
+## z-index: auto 和 0 的区别
 
-总结：
+定位元素 z-index 写 `auto` 和写 `0`，层级相同，按文档顺序后写的盖住先写的。但是 `auto` 不形成层叠上下文，子元素的 z-index 还能和外面的元素直接比较；`0` 形成，子元素被关在组内。
 
-1. **独立性**：每个层叠上下文完全**独立于其兄弟元素**。在处理层叠顺序时，只考虑同一层叠上下文中的子元素。子级层叠上下文的 z-index 值不会影响其他层叠上下文之外的元素。
-2. **自包含性**：一个元素的内容在层叠完成后，该元素**作为一个整体**在父级层叠上下文中进行层叠。子级层叠上下文被视为父级层叠上下文的一个独立单元。这表示子级层叠上下文内部的元素排列**不会影响**父级层叠上下文或其他兄弟元素。
+这个区别在做组件时很实际。卡片里有个下拉菜单要盖住后面的卡片，卡片本身如果写了 `position: relative; z-index: 0`，菜单在卡片内部 z-index 写多少都出不了卡片的组，后面的卡片只要层级相同且文档顺序靠后，就能盖住菜单。把卡片的 z-index 改回 auto，或者给当前卡片单独抬高，问题就解了。
 
-> **`z-index`为`auto`和为`0`的元素有什么区别？**
-> 当没有显示指定`z-index`时，`z-index`的值是默认值`auto`，当前层叠上下文的层叠等级是 0。因此`z-index: auto`和`z-index: 0`处于同一层级，没有高低之分，文档流会根据出现的顺序进行覆盖。但是，`z-index: auto`是**不会创建层叠上下文**的，而`z-index: 0` 会创建层叠上下文。
+## 一个具体例子
 
-> **避免滥用 z-index!**
-> 根据我的经验，在开发中最好避免滥用 z-index 属性带来的复杂性。
->
-> 举一个例子：设想你正在制作一个营销页面，其中有一个 sticky 布局的导航栏。在你滚动页面前，这个导航栏处于页面的最顶端；在滚动后，这个导航栏仍然保持最顶端的位置。接下来，我们关注一个滚动页面后的容器，里面有三张卡片 A、B 和 C。根据 UI 设计，卡片 B 在中间，需要显示在卡片 A 和 C 的上方。为此，你可能会给卡片 B 添加 z-index。然而，你可能会发现，当页面继续滚动时，卡片 B 浮动到了导航栏的上面。为了纠正这一问题，你不得不给导航栏也添加 z-index。结果是，你必须对多个元素进行调整，以确保它们的 z-index 值不会相互冲突，影响页面的展示效果。
->
-> 实际上，你只需要在最开始处理卡片时，为装载卡片的容器添加一个`isolation: isolate`属性，就可以避免后续一系列复杂的 z-index 改动。这样可以简化你的代码，减少维护的复杂度。
+父元素 `.parent` 是 absolute 加 `z-index: 10`，里面两个子元素 z-index 分别是 2 和 15；外面的兄弟元素 `.sibling` 是 relative 加 `z-index: 4`：
 
-## 举例
-
-这里再用一个例子来体现上面所说的层叠上下文的规则：
-
-```HTML
+```html
 <style>
-/* 父级层叠上下文 */
 .parent {
-  position: absolute; /* 创建一个新的层叠上下文 */
+  position: absolute;
   z-index: 10;
   width: 200px;
   height: 200px;
-  background-color: lightblue;
+  background: lightblue;
 }
-
-/* 子级层叠上下文 */
 .child {
-  position: absolute; /* 创建一个新的层叠上下文 */
+  position: absolute;
   z-index: 2;
   width: 100px;
   height: 100px;
-  background-color: salmon;
+  background: salmon;
   top: 50px;
   left: 50px;
 }
-
-/* 另一个子级层叠上下文 */
 .child2 {
-  position: absolute; /* 创建一个新的层叠上下文 */
+  position: absolute;
   z-index: 15;
   width: 100px;
   height: 100px;
-  background-color: lime;
+  background: lime;
   top: 100px;
   left: 100px;
 }
-
-/* 兄弟元素 */
 .sibling {
-  position: relative; /* 创建一个新的层叠上下文 */
+  position: relative;
   z-index: 4;
   width: 200px;
   height: 200px;
-  background-color: lightgreen;
+  background: lightgreen;
   top: 20px;
   left: 20px;
 }
@@ -104,11 +87,20 @@ description: "层叠上下文可以通过以下几种方式形成："
 <div class="sibling">Sibling</div>
 ```
 
-结果：  
-![截屏2024-09-19 14.47.18.png](https://bucket.naiquoy.com/2024/09/54335c0e6f7987952b39a25d2cb083e4.png)
+结果是 parent 整个组盖在 sibling 上面，因为 10 大于 4，比较的是组和组。child 的 2 和 sibling 的 4 根本不在一个比较范围里，child2 的 15 也只决定它在组内盖住 child。把 sibling 的 z-index 改成 11，整个 parent 组连同两个子元素一起被压下去，child2 的 15 救不回来。
 
-可以看到，即使`div.child` 的 `z-index` 低于 `div.sibling`，但因此时的`div.child`只在父级层叠上下文中有效，所以此时`div.child`的`z-index: 2`是对于`div.parent`而言的，此时的`div.child`是在和`div.child2`进行元素排列。对于`div.parent`来说，应该将它和`div.sibling`进行元素排列。换句话说，也就是`div.parent`及其所有子元素作为一个整体来和`div.sibling`进行排列。
+![层叠上下文示例](https://bucket.naiquoy.com/2024/09/54335c0e6f7987952b39a25d2cb083e4.png)
 
-## Flow 布局中的特殊情况
+## 同一个上下文里怎么排序
 
-Flow 布局中的层叠情况
+没有 z-index 参与时，同一个层叠上下文内部按固定顺序画，后画的盖住先画的：根元素的背景和边框在最底下，然后是负 z-index 的子上下文，再是块级背景、浮动元素、行内内容，接着是 z-index 为 auto 或 0 的定位元素，最后是正 z-index，数值大的在上面。
+
+这解释了两个常见现象。一是负 z-index 元素会钻到父元素背景后面，甚至看不见，前提是父元素没有形成层叠上下文；父元素加 `isolation: isolate` 之后，负 z-index 只沉到组内最底，露在父背景之上。二是文字默认盖在块背景上，因为行内内容排在块级背景后面画，不需要给文字加任何定位。
+
+## isolation: isolate 的用法
+
+z-index 军备竞赛的典型场景：页面有 sticky 导航栏，内容区三张卡片，中间那张要盖住左右两张，给它加了 z-index。滚动之后卡片盖到了导航栏上面，于是给导航栏也加更大的 z-index。后面再来个弹窗，又得加。数值越写越大，谁也不敢改。
+
+换个思路，给卡片的容器加 `isolation: isolate`，卡片的 z-index 就被关在容器内部，怎么写都盖不到导航栏。导航栏和弹窗在根上下文里用小数值排好顺序就行。isolation 不影响布局、不改变渲染，只是划一条堆叠边界，组件库里给每个组件根节点加这个，能省掉大量跨组件的 z-index 冲突。
+
+边界也要说清：isolation 解决的是组内数值外溢，解决不了真正需要跨层级的元素。弹窗、下拉菜单这类要盖住一切的东西，该用 portal 挂到 body 下，或者用 Popover API、dialog 的 top layer，那是另一套机制，z-index 在 top layer 面前同样无效。

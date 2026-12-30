@@ -4,109 +4,65 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "HTTP状态码"
 slug: http-status-codes
 featured: false
-draft: true
+draft: false
 tags:
   - Network
-description: "HTTP 响应状态码用来表明特定 HTTP 请求是否成功完成。 响应被归为以下五大类："
+description: "状态码按首位数字分五类，日常真正要分清的是几组易混的：301/302/307/308 的重定向语义、401 和 403、404 和 410、502/503/504 分别是谁的锅。"
 ---
 
-HTTP 响应状态码用来表明特定 HTTP 请求是否成功完成。 响应被归为以下五大类：
+接口返回了 200，但是 body 里写着 `{"code": 500, "msg": "失败"}`，这种写法见过不少。问题在于状态码本来就是给机器看的第一层信号：监控按状态码统计错误率，CDN 按状态码决定缓存，重试逻辑按状态码判断要不要再试。全部压成 200，这些基础设施全瞎了。状态码用对，省的是排查时间。
 
-1. 信息响应 (100–199)
-2. 成功响应 (200–299)
-3. 重定向消息 (300–399)
-4. 客户端错误响应 (400–499)
-5. 服务端错误响应 (500–599)
+状态码是三位数字，首位定大类：
 
-速览表（来源[RFC 7231 - Hypertext Transfer Protocol (HTTP/1.1): Semantics and Content](https://datatracker.ietf.org/doc/html/rfc7231#section-6)）
+- **1xx**：信息响应，请求收到、继续处理。比如 101 Switching Protocols，WebSocket 握手升级用的就是它。
+- **2xx**：成功。200 OK，201 Created（创建资源成功，REST 接口 POST 后该回这个），204 No Content（成功但没 body，DELETE 常用），206 Partial Content（Range 请求分段下载）。
+- **3xx**：重定向。301/302/307/308 跳转，304 Not Modified 是协商缓存命中、让客户端用本地副本。
+- **4xx**：客户端错误。请求本身有问题，改了再发。
+- **5xx**：服务端错误。服务器处理时出问题，客户端重试可能就好了。
 
-| Code | Reason-Phrase                 | Defined in…              |
-| ---- | ----------------------------- | ------------------------ |
-| 100  | Continue                      | Section 6.2.1            |
-| 101  | Switching Protocols           | Section 6.2.2            |
-| 200  | OK                            | Section 6.3.1            |
-| 201  | Created                       | Section 6.3.2            |
-| 202  | Accepted                      | Section 6.3.3            |
-| 203  | Non-Authoritative Information | Section 6.3.4            |
-| 204  | No Content                    | Section 6.3.5            |
-| 205  | Reset Content                 | Section 6.3.6            |
-| 206  | Partial Content               | Section 4.1 of [RFC7233] |
-| 300  | Multiple Choices              | Section 6.4.1            |
-| 301  | Moved Permanently             | Section 6.4.2            |
-| 302  | Found                         | Section 6.4.3            |
-| 303  | See Other                     | Section 6.4.4            |
-| 304  | Not Modified                  | Section 4.1 of [RFC7232] |
-| 305  | Use Proxy                     | Section 6.4.5            |
-| 307  | Temporary Redirect            | Section 6.4.7            |
-| 400  | Bad Request                   | Section 6.5.1            |
-| 401  | Unauthorized                  | Section 3.1 of [RFC7235] |
-| 402  | Payment Required              | Section 6.5.2            |
-| 403  | Forbidden                     | Section 6.5.3            |
-| 404  | Not Found                     | Section 6.5.4            |
-| 405  | Method Not Allowed            | Section 6.5.5            |
-| 406  | Not Acceptable                | Section 6.5.6            |
-| 407  | Proxy Authentication Required | Section 3.2 of [RFC7235] |
-| 408  | Request Timeout               | Section 6.5.7            |
-| 409  | Conflict                      | Section 6.5.8            |
-| 410  | Gone                          | Section 6.5.9            |
-| 411  | Length Required               | Section 6.5.10           |
-| 412  | Precondition Failed           | Section 4.2 of [RFC7232] |
-| 413  | Payload Too Large             | Section 6.5.11           |
-| 414  | URI Too Long                  | Section 6.5.12           |
-| 415  | Unsupported Media Type        | Section 6.5.13           |
-| 416  | Range Not Satisfiable         | Section 4.4 of [RFC7233] |
-| 417  | Expectation Failed            | Section 6.5.14           |
-| 426  | Upgrade Required              | Section 6.5.15           |
-| 500  | Internal Server Error         | Section 6.6.1            |
-| 501  | Not Implemented               | Section 6.6.2            |
-| 502  | Bad Gateway                   | Section 6.6.3            |
-| 503  | Service Unavailable           | Section 6.6.4            |
-| 504  | Gateway Timeout               | Section 6.6.5            |
-| 505  | HTTP Version Not Supported    | Section 6.6.6            |
+## 301、302、307、308 怎么选
 
-详细可看[HTTP 响应状态码 - HTTP \| MDN](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Status)
+四个都是跳转，区别在两件事：永久还是临时，跳转后请求方法变不变。
 
-## 面试题
+| 状态码 | 永久/临时 | 方法是否保持 |
+|---|---|---|
+| 301 Moved Permanently | 永久 | POST 可能被改成 GET |
+| 302 Found | 临时 | POST 可能被改成 GET |
+| 307 Temporary Redirect | 临时 | 保持原方法，body 一起转发 |
+| 308 Permanent Redirect | 永久 | 保持原方法 |
 
-### 301，302 的区别
+永久和临时的实际影响有两处。浏览器对 301 会做强缓存，跳过一次之后再访问旧地址直接跳新地址，连请求都不发；配错了 301 非常难收回，因为客户端根本不再来问服务器，改服务器配置也没用，只能等缓存过期。所以迁移没定死之前先用 302，确认无误再换 301。搜索引擎那边，301 会把旧 URL 的权重转移到新 URL，换域名、URL 结构调整用 301；302 权重留在旧 URL，维护页、A/B 测试、活动页跳转用 302。
 
-关于 301 和 302 状态码的区别，它们都属于 HTTP 重定向状态码，用于告知客户端请求的资源已经转移到了新的位置，并通常在响应头的 `Location` 字段中指明新的 URL。但它们之间存在关键差异，主要体现在**永久性**与**临时性**上，这直接影响了浏览器行为和搜索引擎优化（SEO）。
+方法保持这一条是 307/308 存在的理由。历史上浏览器收到 301/302 会把 POST 改成 GET 再发，body 直接丢掉。表单提交后跳转到结果页，这个行为正好想要（防止刷新重复提交），用 303 See Other 语义最明确；但是接口网关做地址迁移、POST 请求要原样转到新地址，就必须用 307 或 308，用 302 会把请求改成 GET，下游接口直接 405。
 
-主要的区别如下：
+## 401 和 403
 
-1. **定义与含义**：
+这两个最容易混。401 Unauthorized 名字起得误导，实际意思是「没认证」：没带 token、token 过期，带上正确的凭证再来可能就通了，响应里通常带 `WWW-Authenticate` 头告诉客户端怎么认证。403 Forbidden 是「认证过了但是没权限」：身份明确，就是不让进，重新登录也没用。
 
-    - **301 Moved Permanently (永久移动)**：表示请求的资源已被永久分配了新的 URI。未来的所有请求都应该使用新的 URI。
-    - **302 Found (临时移动，历史上也称作 Moved Temporarily)**：表示请求的资源临时位于不同的 URI 下。客户端应继续使用原有 URI 进行后续请求，因为此次重定向是暂时的。
+前端处理逻辑也因此不同：401 跳登录页或刷新 token，403 显示无权限页面。接口把两者混着用，前端就只能靠 body 里的业务码猜，登录态过期时弹个「无权限」给用户看，排查还得抓包。
 
-2. **浏览器缓存行为**：
+## 404 和 410
 
-    - **301**：浏览器在收到 301 响应后，通常会缓存这个重定向。这意味着如果用户再次尝试访问旧的 URL，浏览器可能会直接从缓存中读取新的 URL 并跳转，而不再向旧 URL 发送请求。这对于永久性变更非常高效。
-    - **302**：浏览器通常不会永久缓存 302 重定向（除非有明确的缓存控制头如 `Cache-Control` 或 `Expires` 指示）。这意味着每次访问旧 URL 时，浏览器理论上还是会向服务器请求，然后根据服务器的 302 响应再跳转到新的临时位置。
+404 Not Found：资源不存在，也可能只是暂时找不到，搜索引擎会保留索引、过段时间再来查。410 Gone：资源被明确删除、不会再回来，搜索引擎看到会更快移除索引。文章下线、商品永久下架用 410，路径写错、资源可能恢复用 404。
 
-3. **搜索引擎优化 (SEO) 影响**：这是两者最重要的区别之一。
+还有一个灰色地带：为了不泄露资源是否存在，有些接口对无权限的资源也回 404 而不是 403。判断标准是资源存在性本身算不算敏感信息，私有仓库、订单详情这类通常按不存在处理。
 
-    - **301**：搜索引擎（如 Google）在抓取到 301 重定向时，会理解为页面已永久迁移。因此，它们会将旧 URL 的"权重"（PageRank、链接价值等）大部分或全部转移到新的 URL。这对于网站改版、更换域名或合并内容等永久性变更至关重要，有助于保持和传递 SEO 价值。
-    - **302**：搜索引擎通常将 302 重定向视为临时性的。因此，它们一般不会将旧 URL 的权重转移到新的 URL，而是会继续索引旧的 URL，并期望它在未来某个时刻会恢复。如果错误地将永久性变更用 302 来处理，可能会导致新页面无法获得应有的排名，旧页面也可能因为内容不再存在而排名下降。
+## 502、503、504 是谁的锅
 
-4. **使用场景**：
+三个都是 5xx，但是定位方向完全不同，值班时先分清这个：
 
-    - **301 的典型使用场景**：
-        - 网站更换域名。
-        - URL 结构永久性改变（例如，`/old-product.html` 改为 `/product/new-name`）。
-        - HTTP 迁移到 HTTPS。
-        - 合并重复内容页面到一个权威页面。
-        - 修复死链，将其永久指向相关内容。
-    - **302 的典型使用场景**：
-        - 网站维护期间，临时将用户导向一个维护通知页面。
-        - A/B 测试时，临时将一部分用户导向不同版本的页面。
-        - 根据用户设备或地理位置提供特定版本的页面（尽管现在有更精确的方法）。
-        - 推广活动期间，临时将首页指向活动页面。
-        - 短链接服务在解析时，如果目标地址可能会变化，或者需要先进行一些判断再跳转。
+- **502 Bad Gateway**：网关（Nginx、负载均衡）去连上游服务，上游回了无效响应或者直接拒连。常见原因是后端进程挂了、端口没监听、后端返回的响应头过大。查上游进程还活着没。
+- **503 Service Unavailable**：服务暂时不可用，通常是主动返回的：过载限流、维护中、实例还没就绪。响应里可以带 `Retry-After` 告诉客户端多久后重试。客户端对 503 做退避重试是合理的。
+- **504 Gateway Timeout**：网关等上游超时，上游活着但是慢。查慢查询、死锁、下游依赖卡住，同时看网关的超时配置是不是比业务实际耗时还短。
 
-5. **关于请求方法**：
+可以看出 502 和 504 的区别在上游是「连不上/回错话」还是「不回话」。监控报警把三个混成一个 5xx 指标，排查时还得二次分类，不如一开始就分开打点。
 
-    - 历史上，对于 302 重定向，一些客户端可能会错误地将后续请求的方法从 POST 改为 GET。为了更明确地处理这种情况，HTTP/1.1 引入了 `303 See Other`（总是用 GET 请求新 URI）和 `307 Temporary Redirect`（保持原有请求方法）。
-    - 对于 `301 Moved Permanently`，规范也允许客户端将后续请求方法从 POST 改为 GET。`308 Permanent Redirect` 则要求保持原有请求方法进行永久重定向。
+## 其他常用的
 
-总结来说，选择 301 还是 302 的核心依据是**重定向的意图是永久的还是临时的**。正确使用它们对于用户体验和搜索引擎优化都非常重要。如果资源位置的改变是长期的、固定的，就应该使用 301；如果是短期的、暂时的，则应使用 302（或者根据请求方法保持的需求选择 307）。
+- **400 Bad Request**：参数格式错误、JSON 解析失败。业务校验不通过（比如余额不足）算不算 400 有争议，422 Unprocessable Entity 语义更准，但是很多团队统一用 400 加业务码，关键是团队内一致。
+- **405 Method Not Allowed**：路径对了方法不对，响应应带 `Allow` 头列出支持的方法。
+- **409 Conflict**：状态冲突，比如重复创建、版本号对不上（乐观锁失败）。
+- **429 Too Many Requests**：限流，配 `Retry-After`。客户端重试要带退避，立即重试只会把限流打得更狠。
+- **500 Internal Server Error**：兜底的服务器错误。body 里别把堆栈和 SQL 直接回给客户端，那是信息泄露，详细错误写日志、回给客户端一个 trace id 就够。
+
+最后留个边界：状态码表达的是 HTTP 层的结果，业务结果用业务码补充没问题，但是不要反过来用业务码替代状态码。成功就是 2xx，客户端的问题 4xx，服务端的问题 5xx，这条线守住，网关、监控、重试、缓存这些现成机制才能正常工作。完整列表查 MDN 的状态码参考页即可，不用背。

@@ -1,73 +1,43 @@
 ---
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
-title: "6. 模块系统"
+title: "模块系统"
 slug: rust-module-system
 featured: false
-draft: true
+draft: false
 tags:
   - Rust
-description: "Rust 有许多功能可以让你管理代码的组织，包括哪些内容可以被公开，哪些内容作为私有部分，以及程序每个作用域中的名字。这些功能，有时被统称为 \"模块系统（the module system）\"，包括："
+description: "Rust 代码拆文件时最容易混的是 package、crate、module 三层。文件放进 src 不会自动被编译，必须有 mod 声明；模块里的东西默认私有，pub 要逐级加。"
 ---
 
-Rust 有许多功能可以让你管理代码的组织，包括哪些内容可以被公开，哪些内容作为私有部分，以及程序每个作用域中的名字。这些功能，有时被统称为 "模块系统（the module system）"，包括：
+一个 Rust 文件写到几百行，函数和结构体全挤在一起，名字开始互相打架，改一处要满文件找定义。这个时候自然想拆文件。但是 Rust 拆文件的方式和 JavaScript 不一样：没有每个文件写 `export`、用的时候 `import` 这套流程，文件放进 `src` 目录也不会自动被编译。少写一行 `mod` 声明，文件就跟不存在一样，报错还指向使用处，看起来像是函数没定义。
 
-- **包**（*Packages*）：Cargo 的一个功能，它允许你构建、测试和分享 crate。
-- **Crates** ：一个模块的树形结构，它形成了库或二进制项目。
-- **模块**（*Modules*）和  **use**：允许你控制作用域和路径的私有性。
-- **路径**（*path*）：一个命名例如结构体、函数或模块等项的方式。
+Rust 的代码组织分三层，package、crate、module，先把这三层分清，后面的规则就顺了。
 
-## crate
+## package、crate、module 三层
 
-**Crate**是 Rust 的编译单元。
+package 是 Cargo 管理的单位，就是一个项目，标志是根目录有个 `Cargo.toml`。crate 是编译单位，分两种：binary crate 有 `main` 函数，编译成可执行文件，入口默认是 `src/main.rs`；library crate 没有 `main`，提供功能给别人用，入口是 `src/lib.rs`。一个 package 最多一个 library crate，可以有多个 binary crate，多出来的放在 `src/bin/` 目录下，每个文件就是一个独立的 binary。
 
-- **定义**：Crate 是 Rust 中代码的最小编译单位。每个 Crate 可以是一个库（Library）或者一个二进制可执行文件（Binary）。
-- **库 Crate**：提供功能供其他代码复用。默认情况下，库 Crate 的入口是`src/lib.rs`。
-- **可执行 Crate**：是一个可以直接运行的二进制文件。默认情况下，可执行 Crate 的入口是`src/main.rs`。
-    当你运行`cargo build`或`cargo run`时，Cargo 会根据`main.rs`或`lib.rs`来生成相应的二进制或库文件。
+module 是 crate 内部的组织方式，用 `mod` 关键字声明，模块可以嵌套，形成一棵树。crate 的根文件就是这棵树的根。
 
-**Crate 类型**：
+三层的关系可以这样记：Cargo 按 package 构建，编译器按 crate 编译，代码按 module 分组。日常写代码打交道最多的是 module，package 和 crate 只在建项目、加依赖时碰到。依赖写在 `Cargo.toml` 的 `[dependencies]` 里，引入的每个第三方库就是一个外部 crate。
 
-- **二进制 Crate**：有一个入口函数`fn main()`，用于生成可执行文件。
-- **库 Crate**：没有`main()`函数，而是提供一组功能供其他 Crate 使用。
+一个常见的项目结构长这样：
 
-## package
+```
+my-project/
+├── Cargo.toml
+└── src/
+    ├── main.rs      # binary crate 入口
+    ├── lib.rs       # library crate 入口
+    └── garden.rs    # 一个模块
+```
 
-**包**是 Rust 项目的基本单位，一个包包含一个或多个 Crate。一个包会包含一个  *Cargo.toml*  文件，阐述如何去构建这些 crate。Cargo 就是一个包含构建你代码的二进制项的包。Cargo 也包含这些二进制项所依赖的库。其他项目也能用 Cargo 库来实现与 Cargo 命令行程序一样的逻辑。
+同时有 `main.rs` 和 `lib.rs` 时，惯例是把逻辑写在 library 里，`main.rs` 只做参数解析和调用。这样测试能直接测 library，逻辑也能被别的 crate 复用。只写个小工具的话，一个 `main.rs` 就够，不用硬拆。
 
-- **定义**：包是一个项目，可以包含一个库 Crate（`lib.rs`）和一个可执行 Crate（`main.rs`）。
-- **Cargo**：Rust 使用`Cargo`来管理包。一个包必须包含一个`Cargo.toml`文件，它定义了包的元信息（如包名、版本、依赖等）。
-- **规则**：
-    - 一个包最多可以包含一个库 Crate。
-    - 一个包可以包含多个可执行 Crate。
-    - `Cargo.toml`中定义的`[dependencies]`是包的依赖项。
+## mod 声明决定文件参不参与编译
 
-## module
-
-**模块**用于组织 Crate 内的代码，支持层次化管理。
-
-- **定义**：模块将 Crate 中的代码分成逻辑单元，并通过`mod`关键字定义。
-- **作用**：模块帮助防止命名冲突并提高代码的可读性和复用性。
-- **声明模块**：使用`mod`关键字可以在 Crate 中声明模块。
-- 规则：
-    - **从 crate 根节点开始**: 当编译一个 crate, 编译器首先在 crate 根文件（通常，对于一个库 crate 而言是*src/lib.rs*，对于一个二进制 crate 而言是*src/main.rs*）中寻找需要被编译的代码。
-    - **声明模块**: 在 crate 根文件中，你可以声明一个新模块；比如，你用`mod garden;`声明了一个叫做`garden`的模块。编译器会在下列路径中寻找模块代码：
-        - 内联，在大括号中，当`mod garden`后方不是一个分号而是一个大括号
-        - 在文件  *src/garden.rs*
-        - 在文件  *src/garden/mod.rs*
-    - **声明子模块**: 在除了 crate 根节点以外的其他文件中，你可以定义子模块。比如，你可能在*src/garden.rs*中定义了`mod vegetables;`。编译器会在以父模块命名的目录中寻找子模块代码：
-        - 内联，在大括号中，当`mod vegetables`后方不是一个分号而是一个大括号
-        - 在文件  *src/garden/vegetables.rs*
-        - 在文件  *src/garden/vegetables/mod.rs*
-    - **模块中的代码路径**: 一旦一个模块是你 crate 的一部分，你可以在隐私规则允许的前提下，从同一个 crate 内的任意地方，通过代码路径引用该模块的代码。举例而言，一个 garden vegetables 模块下的`Asparagus`类型可以在`crate::garden::vegetables::Asparagus`被找到。
-    - **私有 vs 公用**: 一个模块里的代码默认对其父模块私有。为了使一个模块公用，应当在声明时使用`pub mod`替代`mod`。为了使一个公用模块内部的成员公用，应当在声明前使用`pub`。
-    - **`use`  关键字**: 在一个作用域内，`use`关键字创建了一个成员的快捷方式，用来减少长路径的重复。在任何可以引用`crate::garden::vegetables::Asparagus`的作用域，你可以通过  `use crate::garden::vegetables::Asparagus;`创建一个快捷方式，然后你就可以在作用域中只写`Asparagus`来使用该类型。
-
-### 示例
-
-#### 声明模块
-
-模块可以直接在`main.rs`或`lib.rs`中定义：
+模块有两种写法。代码少的时候内联写在大括号里：
 
 ```rust
 mod my_module {
@@ -81,69 +51,15 @@ fn main() {
 }
 ```
 
-#### 分文件管理
+代码多了拆到单独文件，声明处只写一行 `mod my_module;`，编译器按名字去找文件：先找 `src/my_module.rs`，找不到再找 `src/my_module/mod.rs`。子模块同理，`src/garden.rs` 里声明 `mod vegetables;`，文件放在 `src/garden/vegetables.rs`。
 
-当模块的代码较多时，可以将其放在单独的文件中。假设我们有以下目录结构：
+这里有个大坑：Rust 不会扫描目录自动发现文件。`src/` 下放了 `utils.rs`，但是没有任何地方写 `mod utils;`，这个文件就不会被编译，里面的函数用的时候报找不到。反过来，写了 `mod utils;` 却没有对应文件，也会报错。JavaScript 里文件存在就能 import，Rust 里是声明在先，文件跟着声明走。
 
-```
-src/
-├── main.rs
-└── my_module.rs
-```
+还有一种文件布局的取舍：`garden.rs` 加 `garden/` 目录放子模块，这是 2018 edition 之后推荐的写法；老的 `garden/mod.rs` 也能用，但是目录里一堆 `mod.rs`，编辑器标签页上分不清谁是谁。新项目用前者，老项目见到后者知道是一回事就行。
 
-在`main.rs`中声明并使用模块：
+## 默认私有，pub 逐级放行
 
-```rust
-mod my_module;
-
-fn main() {
-    my_module::greet();
-}
-```
-
-`my_module.rs`文件内容：
-
-```rust
-pub fn greet() {
-    println!("Hello from my_module!");
-}
-```
-
-#### 嵌套模块
-
-模块可以嵌套定义，以创建更复杂的层次结构：
-
-```rust
-mod outer {
-    pub mod inner {
-        pub fn greet() {
-            println!("Hello from inner module!");
-        }
-    }
-}
-
-fn main() {
-    outer::inner::greet();
-}
-```
-
-#### 使用`pub`关键字公开模块和函数
-
-默认情况下，模块和模块内的项（函数、方法、结构体、枚举、模块和常量）对父模块都是私有的。这意味着父模块中的项不能直接使用子模块中的私有项，但子模块中的项可以使用它们父模块中的项。如果要在模块外使用它们，需要显式使用`pub`关键字公开它们。
-
-## path
-
-### 模块声明与文件系统
-
-路径有两种形式：
-
-- **绝对路径**（*absolute path*）是以 crate 根（root）开头的全路径；对于外部 crate 的代码，是以 crate 名开头的绝对路径，对于当前 crate 的代码，则以字面值  `crate`  开头。例如：`crate::outer::inner::greet()`。
-- **相对路径**（*relative path*）从当前模块开始，以  `self`、`super`  或定义在当前模块中的标识符开头。例如，在`outer`模块中，可以用`self::inner::greet()`访问`inner`模块。相对路径中的规则：
-    - `self::`表示当前模块，通常用于访问当前模块的子模块。
-    - `super::`表示父模块，常用于从当前模块访问父模块中的项。
-    - `::`用于分隔模块和项。
-
-下面是代码示例：
+模块里的东西默认私有，父模块看不到子模块的私有项，子模块反而能用父模块的项，因为子模块知道自己定义在哪。想让外面用，要加 `pub`，而且是逐级加的：
 
 ```rust
 mod front_of_house {
@@ -153,45 +69,37 @@ mod front_of_house {
 }
 
 pub fn eat_at_restaurant() {
-    // 绝对路径
     crate::front_of_house::hosting::add_to_waitlist();
-
-    // 相对路径
-    front_of_house::hosting::add_to_waitlist();
 }
 ```
 
-### 相对路径中的 super
+`hosting` 是 `pub mod`，`add_to_waitlist` 是 `pub fn`，两级都放行才能从外面调用。只给函数加 `pub`、模块不加，外面连模块都进不去；只给模块加、函数不加，进去了也调不了。这个设计其实是在逼着想清楚哪些是对外接口，默认全关，要开的逐个开，比默认全开、想藏的再藏要安全。
 
-在多层嵌套模块中，`super`非常有用，`super`关键字表示当前模块的父模块。
-
-假设有如下结构：
-
-```
-src/
-├── main.rs
-└── parent/
-    └── mod.rs
-    └── child.rs
-```
-
-在`child.rs`中，我们可以使用`super::`来访问父模块`parent`中的内容：
+结构体有个额外规则：`pub struct` 只公开结构体本身，字段还是私有的，字段要单独加 `pub`。枚举正好相反，`pub enum` 的所有变体自动公开。可以看出区别在哪：结构体字段是内部实现，藏起来以后改字段不影响外部；枚举变体是接口的一部分，藏了就没法匹配。
 
 ```rust
-// parent/child.rs
-pub fn call_parent() {
-    super::greet(); // 使用super访问父模块中的greet函数
-}
+mod back_of_house {
+    pub struct Breakfast {
+        pub toast: String,
+        seasonal_fruit: String, // 私有字段
+    }
 
-// parent/mod.rs
-pub fn greet() {
-    println!("Hello from parent!");
+    impl Breakfast {
+        pub fn summer(toast: &str) -> Breakfast {
+            Breakfast {
+                toast: String::from(toast),
+                seasonal_fruit: String::from("peaches"),
+            }
+        }
+    }
 }
-
-mod child;
 ```
 
-另一个例子：
+字段私有带来的连锁反应是，外面没法直接用字面量构造这个结构体，必须提供一个关联函数当构造入口，比如上面的 `summer`。这正是封装想要的效果，构造逻辑收在一处，字段怎么变外部不用跟着改。
+
+## 路径和 use
+
+引用一个项要写路径。绝对路径从 crate 根开始，以 `crate::` 开头；外部 crate 的东西以 crate 名开头。相对路径从当前模块开始，用 `self::` 指当前模块，`super::` 指父模块，或者直接写子模块名：
 
 ```rust
 fn deliver_order() {}
@@ -199,29 +107,27 @@ fn deliver_order() {}
 mod back_of_house {
     fn fix_incorrect_order() {
         cook_order();
-        super::deliver_order();
+        super::deliver_order(); // 父模块的函数
     }
 
     fn cook_order() {}
 }
 ```
 
-### `use`关键字与路径
-
-使用 `use` 关键字可以简化路径访问：
+路径写长了很啰嗦，`crate::front_of_house::hosting::add_to_waitlist()` 每次调用都写全。这个时候用 `use` 把路径引入当前作用域，之后只写最后一截：
 
 ```rust
-mod outer {
-    pub mod inner {
-        pub fn greet() {
-            println!("Hello from inner module!");
-        }
-    }
-}
+use crate::front_of_house::hosting;
 
-use outer::inner;
-
-fn main() {
-    inner::greet();
+pub fn eat_at_restaurant() {
+    hosting::add_to_waitlist();
 }
 ```
+
+`use` 到哪一层有个惯例：函数引入到父模块这一层，调用时带模块名 `hosting::add_to_waitlist()`，一眼能看出函数不是本地定义的；结构体、枚举这类类型直接引入到本身。两个模块里有同名项时，用 `as` 改名解决冲突：`use std::fmt::Result; use std::io::Result as IoResult;`。
+
+再来看看 `pub use`，它把引入的项再公开出去，相当于转发。library 的 `lib.rs` 常用这招，把深层模块里的类型提到顶层，外部用 `mylib::Type` 就能拿到，不用写 `mylib::deep::nested::Type`。内部结构怎么拆是自己的事，对外路径保持短和稳定。坑在于 `pub use` 转发出去的项成了公开 API 的一部分，之后挪动内部模块没问题，删掉转发就会破坏外部调用。
+
+批量引入有 glob 写法 `use std::collections::*;`，测试代码里常用，正式代码里少用，因为引入了什么名字不写在明面上，和本地定义撞名时排查费劲。
+
+最后留几个边界。`mod` 声明在一个 crate 里只能出现一次，同一个文件被声明两次会编译错误，所以模块树是严格的树形结构，想共享代码靠 `use` 引用，不是靠重复声明。还有，模块划分解决的是命名和可见性，不解决循环依赖，两个模块互相引用在 Rust 里是允许的，只要路径写对，不像有些语言那样卡死。真正容易栽的还是开头那两个：文件建了忘了写 `mod`，以及 `pub` 只加了一级。这两个报错时先查声明处，别在调用处打转。

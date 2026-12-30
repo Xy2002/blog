@@ -1,255 +1,118 @@
 ---
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
-title: "如何去实现一个左侧固定宽度，右边自适应的两栏布局"
+title: "左侧固定、右侧自适应的两栏布局"
 slug: two-column-layout-fixed-fluid
 featured: false
-draft: true
+draft: false
 tags:
   - CSS
-description: "在网页设计中，左侧固定宽度、右侧自适应宽度的两栏布局非常常见。以下是几种主流的实现方式："
+description: "左侧 200px 固定、右侧占满剩余空间，flex 和 grid 各一行搞定，float 和绝对定位是老办法，代价各不相同。"
 ---
 
-## 两栏布局：左侧固定宽度，右侧自适应
+后台页面最常见的骨架：左边导航栏固定 200px，右边内容区占满剩下的宽度，窗口拉伸时只有右边跟着变。实现方法有四种，新项目其实只需要在 flex 和 grid 里选一个，另外两种知道原理、能认出老代码就行。
 
-在网页设计中，左侧固定宽度、右侧自适应宽度的两栏布局非常常见。以下是几种主流的实现方式：
+HTML 结构四种方法共用：
 
-### 方法一：使用 Flexbox (弹性盒子)
-
-Flexbox 是现代 CSS 中用于布局的强大工具，非常适合此类布局。
-
-**HTML 结构:**
-
-```HTML
-<div class="flex-container">
-  <div class="left-column-flex">
-    <p>左侧固定宽度</p>
-    <p>宽度设置为 200px</p>
-  </div>
-  <div class="right-column-flex">
-    <p>右侧自适应宽度</p>
-    <p>这里的内容会自动填充剩余空间。</p>
-    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-  </div>
+```html
+<div class="container">
+  <aside class="left">左侧固定宽度</aside>
+  <main class="right">右侧自适应宽度</main>
 </div>
 ```
 
-**CSS 样式:**
+## flex
 
-```CSS
-/* Flexbox 容器 */
-.flex-container {
-  display: flex; /* 启用 Flexbox 布局 */
-  width: 100%;   /* 容器宽度占满父元素 */
-  border: 1px solid #ccc; /* 可选：容器边框，便于观察 */
+```css
+.container {
+  display: flex;
 }
 
-/* 左侧栏 */
-.left-column-flex {
-  width: 200px;          /* 固定宽度 */
-  flex-shrink: 0;        /* 防止左侧栏在空间不足时被压缩，保持固定宽度 */
-  background-color: #f0f0f0; /* 可选：背景色 */
-  padding: 15px;             /* 可选：内边距 */
-  border-right: 1px solid #ccc; /* 可选：右边框 */
+.left {
+  width: 200px;
+  flex-shrink: 0;
 }
 
-/* 右侧栏 */
-.right-column-flex {
-  flex-grow: 1;            /* 占据剩余的所有可用空间 */
-  background-color: #e0e0e0; /* 可选：背景色 */
-  padding: 15px;             /* 可选：内边距 */
-  overflow: auto;          /* 如果内容过多，允许滚动 */
+.right {
+  flex: 1;
+  min-width: 0;
 }
 ```
 
-**优点:**
+左侧写死 200px，再加 `flex-shrink: 0` 防止空间不足时被压缩。右侧 `flex: 1` 占满剩余空间，容器 1200px 时右侧就是 1000px，容器缩到 800px，右侧自动变 600px。
 
--   代码简洁直观。
--   对齐和空间分配非常灵活。
--   现代浏览器支持良好。
+`min-width: 0` 是关键的一行。flex 子元素默认最小宽度等于内容宽度，右侧放一张宽表格或者一长串不换行的文本，子元素拒绝收缩，整个布局被撑出横向滚动条。加上 min-width: 0，右侧才肯缩，内部溢出交给自己的 overflow 处理。
 
-### 方法二：使用 CSS Grid (网格布局)
+flex 的好处是顺带解决对齐：两栏等高是默认行为，左侧导航想垂直居中或者底部对齐，align-items 一行搞定。缺点是栏宽写在子元素上，布局结构分散在两处，栏数变多时不如 grid 一眼看清。
 
-CSS Grid 是另一个强大的现代布局系统，同样可以轻松实现两栏布局。
+## grid
 
-**HTML 结构:** (与 Flexbox 示例相同)
-
-```HTML
-<div class="grid-container">
-  <div class="left-column-grid">
-    <p>左侧固定宽度</p>
-    <p>宽度设置为 200px</p>
-  </div>
-  <div class="right-column-grid">
-    <p>右侧自适应宽度</p>
-    <p>这里的内容会自动填充剩余空间。</p>
-    <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-  </div>
-</div>
-```
-
-**CSS 样式:**
-
-```CSS
-/* Grid 容器 */
-.grid-container {
-  display: grid; /* 启用 Grid 布局 */
-  grid-template-columns: 200px 1fr; /* 定义列：第一列固定宽度200px，第二列占据剩余空间 (1fr) */
-  width: 100%;
-  border: 1px solid #ccc; /* 可选：容器边框 */
-  /* grid-gap: 10px; */ /* 可选：设置列间距 */
-}
-
-/* 左侧栏 */
-.left-column-grid {
-  background-color: #f0f0f0; /* 可选：背景色 */
-  padding: 15px;             /* 可选：内边距 */
-  border-right: 1px solid #ccc; /* 可选：右边框 */
-}
-
-/* 右侧栏 */
-.right-column-grid {
-  background-color: #e0e0e0; /* 可选：背景色 */
-  padding: 15px;             /* 可选：内边距 */
-  overflow: auto;          /* 如果内容过多，允许滚动 */
+```css
+.container {
+  display: grid;
+  grid-template-columns: 200px 1fr;
 }
 ```
 
-**优点:**
+一行定义完两列：第一列 200px，第二列 1fr 占满剩余。子元素不用写任何宽度，结构全在容器上。列间距用 `gap: 16px`，不用给子元素加 margin 还要算最后一个。
 
--   非常适合更复杂的二维布局。
--   列和行的定义清晰明了。
--   现代浏览器支持良好。
+grid 同样有最小宽度坑，1fr 的实际含义是 `minmax(auto, 1fr)`，内容太宽时列会被撑大。写成 `grid-template-columns: 200px minmax(0, 1fr)` 就免疫了。
 
-### 方法三：使用浮动 (Float) - 传统方法
+选 flex 还是 grid，看布局会不会长大。单纯两栏、以后可能加第三栏或者调整顺序，flex 灵活；页面骨架是二维的，头部横跨两列、底部通栏，grid 用 `grid-template-areas` 把结构画出来，后期改版只动模板字符串。实际项目里骨架用 grid、栏内小布局用 flex，是很常见的组合，不用二选一站队。
 
-在 Flexbox 和 Grid 出现之前，浮动是实现这种布局的常用方法。
+## float
 
-**HTML 结构:**
+flex 和 grid 出现之前的做法：左栏浮动，右栏用 BFC 避开浮动。
 
-```HTML
-<div class="float-container">
-  <div class="left-column-float">
-    <p>左侧固定宽度 (浮动)</p>
-    <p>宽度设置为 200px</p>
-  </div>
-  <div class="right-column-float">
-    <p>右侧自适应宽度 (BFC)</p>
-    <p>这里的内容会自动填充剩余空间。</p>
-    <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
-  </div>
-  </div>
+```css
+.left {
+  float: left;
+  width: 200px;
+}
+
+.right {
+  overflow: hidden; /* 形成 BFC，不和浮动元素重叠 */
+}
 ```
 
-**CSS 样式:**
+右栏形成 BFC 后不会钻到浮动元素下面，自动占满剩余宽度。父容器还要处理高度塌陷，浮动元素不撑父高，得加 clearfix 或者给父容器也 `overflow: hidden`。
 
-```CSS
-/* 浮动容器 */
-.float-container {
-  width: 100%;
-  border: 1px solid #ccc; /* 可选：容器边框 */
-  overflow: auto; /* 创建 BFC (块级格式化上下文) 来包含浮动元素，并使其自适应高度，同时也能清除浮动影响 */
-                  /* 另一种清除浮动的方式是使用 clearfix hack */
+问题不止清浮动。两栏不等高，左侧背景色短一截；栏间距要靠 margin 算；右栏 overflow: hidden 顺带把下拉菜单、tooltip 这类要溢出显示的东西也裁掉。新项目没有用 float 做页面骨架的理由，只在文字环绕图片这种 float 的本职场景用它。
+
+## 绝对定位加 margin
+
+```css
+.container {
+  position: relative;
 }
 
-/* 左侧栏 */
-.left-column-float {
-  float: left;             /* 左浮动 */
-  width: 200px;            /* 固定宽度 */
-  background-color: #f0f0f0;
-  padding: 15px;
-  border-right: 1px solid #ccc;
-}
-
-/* 右侧栏 */
-.right-column-float {
-  /* 对于右侧栏，可以通过创建新的 BFC (例如 overflow: hidden 或 overflow: auto)
-     使其不与浮动元素重叠，并占据剩余宽度。
-     或者使用 margin-left 来为左侧栏留出空间。*/
-  overflow: hidden; /* 创建 BFC，使其环绕浮动元素并占据剩余空间 */
-  background-color: #e0e0e0;
-  padding: 15px;
-}
-
-/* 如果不使用父容器 overflow: auto/hidden，可以使用 clearfix (伪元素方式) */
-/*
-.float-container::after {
-  content: "";
-  display: table;
-  clear: both;
-}
-*/
-```
-
-**缺点:**
-
--   需要处理清除浮动的问题，否则可能导致父容器高度塌陷或后续元素布局错乱。
--   对于复杂的布局，浮动管理起来比较麻烦。
-
-### 方法四：使用绝对定位 (Absolute Positioning) 和 `margin`
-
-这种方法也可以实现，但通常用于更特定的布局需求，它会将左侧栏脱离文档流。
-
-**HTML 结构:** (与 Flexbox 示例相同)
-
-```HTML
-<div class="absolute-container">
-  <div class="left-column-absolute">
-    <p>左侧固定宽度 (绝对定位)</p>
-    <p>宽度设置为 200px</p>
-  </div>
-  <div class="right-column-margin">
-    <p>右侧自适应宽度 (margin)</p>
-    <p>这里的内容会自动填充剩余空间。</p>
-    <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
-  </div>
-</div>
-```
-
-**CSS 样式:**
-
-```CSS
-/* 绝对定位容器 */
-.absolute-container {
-  position: relative; /* 父容器需要相对定位，作为绝对定位元素的参照 */
-  width: 100%;
-  border: 1px solid #ccc; /* 可选：容器边框 */
-  min-height: 150px; /* 可选：给一个最小高度，因为绝对定位元素不占据空间 */
-}
-
-/* 左侧栏 */
-.left-column-absolute {
-  position: absolute; /* 绝对定位 */
+.left {
+  position: absolute;
   left: 0;
   top: 0;
-  width: 200px;       /* 固定宽度 */
-  bottom: 0;          /* 使其高度与父容器一致 (如果父容器有确定高度或内容撑开) */
-  background-color: #f0f0f0;
-  padding: 15px;
-  border-right: 1px solid #ccc;
-  overflow: auto;     /* 如果内容过多，允许滚动 */
+  bottom: 0;
+  width: 200px;
 }
 
-/* 右侧栏 */
-.right-column-margin {
-  margin-left: 200px; /* 为左侧绝对定位的栏目留出空间 */
-  background-color: #e0e0e0;
-  padding: 15px;
-  overflow: auto;     /* 如果内容过多，允许滚动 */
+.right {
+  margin-left: 200px;
 }
 ```
 
-**缺点:**
+左栏脱离文档流钉在左边，右栏用 margin-left 让出 200px。`top: 0; bottom: 0` 让左栏和容器等高，看着像那么回事。
 
--   左侧栏脱离文档流，可能导致内容重叠或父容器高度计算问题（如果父容器没有其他内容或固定高度，可能无法正确包裹绝对定位的子元素）。
--   如果左栏高度不确定或需要自适应内容，`bottom: 0` 的效果依赖于父容器的高度。
+代价是左栏高度不参与容器高度计算。右栏内容很短、左栏菜单很长时，容器高度只按右栏算，左栏会溢出到容器外面，盖住下面的页脚。左栏宽度改了，右栏的 margin-left 得同步改，两个数字散在两处，早晚对不上。绝对定位适合做覆盖层和角标，做主骨架是拿自己跟文档流较劲。
 
-## 总结与建议
+## 响应式时怎么办
 
--   **强烈推荐使用 Flexbox 或 CSS Grid。** 这两种方法是现代 CSS 布局的首选，它们更强大、更灵活，代码也更简洁易懂。
--   对于简单的两栏布局，**Flexbox** 通常是最直接和方便的选择。
--   如果您的布局需求更为复杂，或者涉及到二维对齐，**CSS Grid** 会是更好的选择。
--   应尽量避免使用**浮动 (Float)** 来进行整体页面布局，除非是为了兼容非常老的浏览器，或者用于文本环绕图片等传统用途。
--   **绝对定位** 更适合用于将元素精确放置在页面的特定位置，或者创建覆盖层等效果，而不是作为主要的页面结构布局方式。
+固定 200px 在窄屏上占掉大半。flex 和 grid 都能用媒体查询切成单列，改动很小：
 
-选择哪种方法取决于您的具体项目需求、目标浏览器以及您对这些 CSS 技术的熟悉程度。对于新项目，掌握并使用 Flexbox 和 CSS Grid 是非常值得的。
+```css
+@media (max-width: 768px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+左侧导航在移动端通常变成顶部横条或者抽屉，这个切换点和样式细节看设计稿，但是骨架层面 grid 只改一行模板就完成重排，float 和绝对定位版本要改的东西多得多。这也是新项目直接上 flex 或 grid 的实际理由，不只是写法短。

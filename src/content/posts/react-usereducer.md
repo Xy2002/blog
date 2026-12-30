@@ -4,151 +4,74 @@ pubDatetime: 2026-04-12T13:27:39Z
 title: "useReducer"
 slug: react-usereducer
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "useReducer 是 React 中一个用于状态管理的 Hook。相比于 useState，它在处理复杂的状态逻辑和多个子值的状态对象时更加得心应手。"
+description: "几个 state 总是一起变、下一个值依赖上一个值时，useState 会写出一堆互相牵扯的 setter。useReducer 把变化收进一个 reducer 函数，组件只负责 dispatch 发生了什么。"
 ---
 
-`useReducer` 是 React 中一个用于状态管理的 Hook。相比于 `useState`，它在处理复杂的状态逻辑和多个子值的状态对象时更加得心应手。
+一个表单有 loading、error、data 三个状态。请求开始时 loading 变 true、error 清空；请求成功 data 填上、loading 变 false；请求失败 error 填上、loading 变 false。用三个 useState 写，每个分支都要记得同时改两三个 setter，漏改一个，界面就出现 loading 转圈同时还挂着上次的错误提示。
 
-## 什么是 `useReducer`？
+问题不在状态多，在于这几个状态是一组，下一个状态由当前状态加「发生了什么事」决定。这个时候 useReducer 更合适：状态变化的规则集中写在一个 reducer 函数里，组件里只 dispatch 一个 action 描述发生了什么。
 
-`useReducer` 接受一个 `reducer` 函数和一个初始状态 `initialState` 作为参数，并返回当前状态和一个 `dispatch` 方法。
+## reducer 长什么样
 
-```JSX
-const [state, dispatch] = useReducer(reducer, initialState);
-```
+```tsx
+type State = { status: 'idle' | 'loading' | 'success' | 'error'; data: string[]; error: string };
+type Action =
+  | { type: 'fetch_start' }
+  | { type: 'fetch_success'; data: string[] }
+  | { type: 'fetch_error'; error: string };
 
--   **`state`**: 当前的状态值。
--   **`dispatch`**: 一个函数，用于触发状态更新。你通过 `dispatch` 一个 "action" 对象来告诉 `reducer` 如何更新状态。
--   **`reducer`**: 一个纯函数，它接收当前状态 `state` 和一个 `action` 对象作为参数，并返回新的状态。`reducer` 函数的签名通常是 `(state, action) => newState`。
--   **`initialState`**: 状态的初始值。
-
-## `reducer` 函数
-
-`reducer` 函数是 `useReducer` 的核心。它根据接收到的 `action` 类型来决定如何更新状态。`action` 通常是一个包含 `type` 属性的对象，`type` 用来描述操作的类型，还可以携带其他数据（通常称为 `payload`）。
-
-```JS
-function reducer(state, action) {
+function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'increment':
-      return { count: state.count + 1 };
-    case 'decrement':
-      return { count: state.count - 1 };
-    case 'reset':
-      return { count: action.payload }; // 可以从 action 中获取数据
-    default:
-      throw new Error('Unexpected action'); // 或者返回原 state
-  }
-}
-```
-
-## `dispatch` 函数
-
-`dispatch` 函数用于发送 `action` 给 `reducer`。当你调用 `dispatch` 并传入一个 `action` 对象时，React 会调用你的 `reducer` 函数，并将当前状态和这个 `action` 传递给它。`reducer` 函数计算出新的状态后，React 会重新渲染组件。
-
-```JS
-// 在组件中调用 dispatch
-dispatch({ type: 'increment' });
-dispatch({ type: 'decrement' });
-dispatch({ type: 'reset', payload: 0 }); // 传递 payload
-```
-
-## `useReducer` 的优点
-
-1. **中心化的状态逻辑**: 对于复杂的状态，可以将更新逻辑聚合到 `reducer` 函数中，使得组件代码更清晰，状态管理更有条理。
-2. **可预测性**: 由于 `reducer` 是纯函数，给定相同的输入（`state` 和 `action`），总是会得到相同的输出（`newState`）。这使得状态变化更易于理解和调试。
-3. **易于测试**: `reducer` 函数是独立的纯函数，可以脱离 React 组件进行单元测试。
-4. **优化性能**: 在某些情况下，将 `dispatch` 函数向下传递给子组件可以避免不必要的 props 传递和重新渲染，因为 `dispatch` 函数的引用是稳定的。
-5. **处理依赖于前一个状态的更新**: 当新的状态依赖于前一个状态时，`useReducer` 比 `useState` 的函数式更新更清晰。
-
-## 什么时候使用 `useReducer`？
-
--   **状态逻辑复杂**: 当你有多个状态值，或者下一个状态依赖于前一个状态，并且状态更新逻辑比较复杂时。
--   **状态对象包含多个子值**: 例如，一个包含多个字段的表单状态。
--   **希望将状态逻辑与组件分离**: 提高代码的可维护性和可测试性。
--   **在深层嵌套的组件中更新状态**: 可以通过 Context API 结合 `useReducer` 将 `dispatch` 函数传递下去，避免 props drilling。
-
-## `useReducer` vs `useState`
-
--   **`useState`**: 适用于简单的、独立的状态值。代码更简洁。
--   **`useReducer`**: 适用于复杂的状态逻辑、多个关联的状态值。代码结构更清晰，逻辑更集中。
-
-你可以认为 `useState` 是 `useReducer` 的一个简化版。实际上，`useState` 在底层可能就是用 `useReducer` 实现的。
-
-## 简单示例：计数器
-
-下面是一个使用 `useReducer` 实现的简单计数器：
-
-```JS
-import React, { useReducer } from 'react';
-
-// 1. 定义初始状态
-const initialState = { count: 0 };
-
-// 2. 定义 reducer 函数
-function reducer(state, action) {
-  switch (action.type) {
-    case 'increment':
-      return { count: state.count + 1 };
-    case 'decrement':
-      return { count: state.count - 1 };
-    case 'reset':
-      return { count: 0 };
-    default:
-      return state; // 或者抛出错误
+    case 'fetch_start':
+      return { ...state, status: 'loading', error: '' };
+    case 'fetch_success':
+      return { status: 'success', data: action.data, error: '' };
+    case 'fetch_error':
+      return { ...state, status: 'error', error: action.error };
   }
 }
 
-function Counter() {
-  // 3. 使用 useReducer
-  const [state, dispatch] = useReducer(reducer, initialState);
+const [state, dispatch] = useReducer(reducer, { status: 'idle', data: [], error: '' });
 
-  return (
-    <div>
-      <h2>计数器 (useReducer)</h2>
-      <p>当前计数值: {state.count}</p>
-      {/* 4. 通过 dispatch 触发 action */}
-      <button onClick={() => dispatch({ type: 'increment' })}>增加</button>
-      <button onClick={() => dispatch({ type: 'decrement' })}>减少</button>
-      <button onClick={() => dispatch({ type: 'reset' })}>重置</button>
-    </div>
-  );
-}
-
-export default Counter;
+// 发请求的地方
+dispatch({ type: 'fetch_start' });
+fetchList()
+  .then((data) => dispatch({ type: 'fetch_success', data }))
+  .catch((e) => dispatch({ type: 'fetch_error', error: e.message }));
 ```
 
-在这个例子中：
+可以看出，三个状态被压成一个 status 字段加数据，「loading 和 error 同时存在」这种非法组合直接写不出来。状态怎么变全在 reducer 里看，组件里剩下的只有「什么时候 dispatch 什么」。
 
-1. 我们定义了初始状态 `initialState`。
-2. 我们创建了 `reducer` 函数，它根据不同的 `action.type` 来更新 `count`。
-3. 在 `Counter` 组件中，我们调用 `useReducer(reducer, initialState)` 得到了当前的 `state` 和 `dispatch` 函数。
-4. 按钮的 `onClick` 事件处理器调用 `dispatch` 并传入相应的 `action` 对象来更新状态。
+reducer 必须是纯函数：同样的 state 和 action 进来，永远返回同样的新 state。里面不能发请求、不能读随机数、不能直接改 state 再返回。直接 mutation 是最常见的坑，改了原对象引用不变，React 可能判断没变化就不渲染，界面停在旧值还查不出原因。
 
-## 惰性初始化 (Lazy Initialization)
+## 和 useState 怎么选
 
-`useReducer` 还可以接受一个可选的第三个参数 `init` 函数，用于惰性创建初始状态。这在初始状态计算开销较大时非常有用。
+单个独立的值，开关、输入框内容、当前 tab，useState 一行解决，上 useReducer 是自找麻烦，要多写类型、多写 switch。
 
-```JS
-function init(initialCount) {
-  return { count: initialCount };
+判断标准看状态之间有没有关系。几个值总是一起变，或者下一个值要根据当前值算并且分支很多，比如购物车的加、减、清空、套优惠券四种操作都改同一份数据，这时 reducer 的集中写法开始占便宜。还有一种情况：状态更新逻辑要单独测。reducer 是普通函数，脱离组件就能写单元测试，喂 state 和 action 断言返回值，不用渲染组件。
+
+dispatch 的引用是稳定的，不随渲染变化。把 dispatch 通过 Context 传给深层子组件，子组件不会因为父组件渲染就跟着渲染。传一个 useState 的 setter 其实也稳定，差别在传的对象：如果传的是整个 state 加一堆回调，每次渲染都是新对象，子组件全跟着渲染；只传 dispatch 就没这个问题。
+
+## 惰性初始化
+
+初始状态计算贵的时候，比如要从 localStorage 读出来再解析，或者根据 props 做一轮数据加工，可以传第三个参数 init 函数。init 只在第一次渲染时执行，之后渲染不重复算。
+
+```tsx
+function init(initialCount: number): State {
+  return { count: initialCount, history: [] };
 }
-
-function reducer(state, action) {
-  // … reducer 逻辑
-}
-
-function Counter({ initialCount }) {
-  // 第三个参数是 init 函数
-  const [state, dispatch] = useReducer(reducer, initialCount, init);
-  // …
-}
+const [state, dispatch] = useReducer(reducer, initialCount, init);
 ```
 
-当使用 `init` 函数时，`useReducer` 的第二个参数会作为 `init` 函数的参数。
+注意第二个参数这时是传给 init 的参数，不是初始状态本身，写混了类型对不上，TypeScript 会报出来，纯 JS 就只能靠运行结果发现。
 
-## 总结
+## 坑和边界
 
-`useReducer` 是 React 中一个非常实用的 Hook，特别适合管理那些具有复杂更新逻辑或多个子值的状态。通过将状态更新逻辑集中到 `reducer` 函数中，它可以使你的组件更易于理解、维护和测试。虽然对于简单状态 `useState` 仍然是首选，但理解并掌握 `useReducer` 会让你的 React 开发能力更上一层楼。
+action 的 type 写错字符串，switch 走到 default。如果 default 返回原 state，表现就是点了没反应，还没有任何报错。TypeScript 里把 Action 定义成联合类型，type 写错编译期就拦下了；纯 JS 项目建议 default 直接 throw，至少问题暴露得早。
+
+reducer 里写异步逻辑也是常见错误。发请求、定时器这些副作用放在事件处理函数或 useEffect 里，结果回来再 dispatch，不要塞进 reducer。
+
+最后说边界：useReducer 管的还是组件内部状态，组件卸载状态就没了。多个不相干的页面要共享同一份数据，或者状态要跨路由保留，那就超出它的范围了，得上 Context 配合、或者 zustand、Redux 这类外部 store。单个组件内状态再复杂，useReducer 基本够用，不用提前引入全局方案。

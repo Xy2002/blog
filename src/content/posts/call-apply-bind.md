@@ -4,158 +4,119 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "call、apply和bind"
 slug: call-apply-bind
 featured: false
-draft: true
+draft: false
 tags:
   - JavaScript
-description: "call、apply 和 bind 是 Function.prototype 上的方法，它们允许我们显式地为一个函数设置其执行时的 this 值，并且可以传递参数给这个函数。"
+description: "方法从对象上拆下来传给回调，this 就丢了。call 和 apply 立刻执行并指定 this，bind 返回一个绑好的新函数，三者的参数传法和手写实现分别怎么处理。"
 ---
 
-## 介绍
+把对象的方法拆下来单独传出去，`this` 就丢了：
 
-`call`、`apply` 和 `bind` 是 `Function.prototype` 上的方法，它们允许我们显式地为一个函数设置其执行时的 `this` 值，并且可以传递参数给这个函数。
+```js
+const user = {
+  name: "Marshall",
+  greet() {
+    return `hello, ${this.name}`;
+  },
+};
 
-**它们的共同点：**
+const fn = user.greet;
+fn(); // this 是 undefined（严格模式）或全局对象，读不到 name
+```
 
-1. **改变 `this` 指向**：都可以改变函数内部 `this` 的指向。
-2. **第一个参数**：接收的第一个参数都是希望指定的 `this` 值。如果这个参数是 `null` 或 `undefined`，在非严格模式下，`this` 会指向全局对象（浏览器中是 `window`，Node.js 中是 `global`），在严格模式下会是 `undefined`。如果传入的是原始值（如数字、字符串、布尔值），`this` 会指向这些原始值的包装对象。
+`greet` 本身没变，变的是调用方式。`user.greet()` 里点号左边是 `user`，`this` 就是 `user`；`fn()` 没有点号，`this` 没人给。这个时候想把 `this` 补回去，用的就是 `Function.prototype` 上的三个方法：`call`、`apply`、`bind`。
 
-**它们的不同点：**
+## 三个方法差在哪
 
-1. **参数传递方式**：
+共同点只有一个：第一个参数都是要指定的 `this`。区别在参数怎么传、什么时候执行。
 
-    - `call(thisArg, arg1, arg2, …)`：除了第一个 `thisArg` 参数外，后续参数会逐个直接传递给目标函数。
-    - `apply(thisArg, [argsArray])`：第二个参数是一个数组（或类数组对象），数组中的元素会作为参数传递给目标函数。
-    - `bind(thisArg, arg1, arg2, …)`：除了第一个 `thisArg` 参数外，后续参数会作为预设参数，与未来调用时传入的参数一同传递给目标函数。
+```js
+function introduce(city, job) {
+  return `${this.name} 在 ${city} 做 ${job}`;
+}
 
-2. **执行时机**：
+introduce.call(user, "深圳", "前端"); // 立刻执行，参数逐个传
+introduce.apply(user, ["深圳", "前端"]); // 立刻执行，参数装在数组里
+const bound = introduce.bind(user, "深圳"); // 不执行，返回新函数
+bound("前端"); // 预设参数和调用时参数拼起来
+```
 
-    - `call` 和 `apply`：在改变 `this` 指向后会**立即执行**该函数。
-    - `bind`：**不会立即执行**函数，而是返回一个新的函数，这个新函数绑定了指定的 `this` 值和预设参数。原函数和返回的函数是不同的函数对象。
+可以看出 `call` 和 `apply` 是一回事，只是参数形式不同。参数已经在一个数组里的时候用 `apply`，比如把数组展开传给 `Math.max`，不过现在有展开运算符，`Math.max(...arr)` 更直接，`apply` 的用武之地少了很多。`bind` 是另一类：它不执行，返回一个 `this` 和前几个参数都定死的新函数，适合把方法当回调传出去的场景，比如事件监听、定时器。
 
-3. **返回值**：
-
-    - `call` 和 `apply`：返回目标函数的执行结果。
-    - `bind`：返回一个绑定了 `this` 和预设参数的新函数。
+第一个参数还有两个边界。传 `null` 或 `undefined` 时，非严格模式下 `this` 会变成全局对象，严格模式下就是 `undefined` 本身。传原始值比如 `call(42)`，`this` 会被包装成 `Number` 对象，函数里 `typeof this` 得到的是 `"object"`。箭头函数是例外，它没有自己的 `this`，`call`、`apply`、`bind` 对它改 `this` 完全无效，传什么都还是定义时外层的那个。
 
 ## 手写 call
 
-```JavaScript
-Function.prototype.myCall = function(context) {
-  // 1. 'this' 在这里指向调用 myCall 的函数本身
-  if (typeof this !== 'function') {
-    throw new TypeError('Function.prototype.myCall - what is trying to be called is not callable');
+思路其实很绕但很直白：`this` 由调用方式决定，那就把函数临时挂到目标对象上，用点号调用它，`this` 自然就是这个对象。调用完再把临时属性删掉。
+
+```js
+Function.prototype.myCall = function (context, ...args) {
+  if (typeof this !== "function") {
+    throw new TypeError("myCall 只能被函数调用");
   }
-
-  // 2. 处理 context
-  // 如果 context 是 null 或 undefined，则指向全局对象
-  // 如果是原始值，则转换为其包装对象
-  context = (context === null || context === undefined) ? globalThis : Object(context);
-
-  // 3. 将函数 fn 设置为 context 的一个属性
-  // 使用 Symbol 确保属性名的唯一性，避免覆盖 context 上已有的属性
-  const fnSymbol = Symbol('fn');
-  context[fnSymbol] = this; // this 就是调用 myCall 的那个函数
-
-  // 4. 处理参数：从 arguments 中提取传入 myCall 的参数 (除了第一个 context 参数)
-  const args = [];
-  for (let i = 1; i < arguments.length; i++) {
-    args.push(arguments[i]);
+  context = context === null || context === undefined ? globalThis : Object(context);
+  const key = Symbol("fn");
+  context[key] = this;
+  try {
+    return context[key](...args);
+  } finally {
+    delete context[key];
   }
-
-  // 5. 执行函数并获取结果
-  const result = context[fnSymbol](…args);
-
-  // 6. 删除临时属性，清理现场
-  delete context[fnSymbol];
-
-  // 7. 返回函数执行结果
-  return result;
 };
 ```
 
-### 手写 apply
+几个细节。属性名用 `Symbol`，避免覆盖目标对象上已有的同名属性。`Object(context)` 处理原始值，把 `42` 包成 `Number` 对象，否则没法往上挂属性。用 `try/finally` 是因为原函数抛错时也要把临时属性删干净，不然目标对象上会留一个看不见的 Symbol 属性。
 
-```JavaScript
-Function.prototype.myApply = function(context, argsArray) {
-  // 1. 'this' 指向调用 myApply 的函数
-  if (typeof this !== 'function') {
-    throw new TypeError('Function.prototype.myApply - what is trying to be called is not callable');
+但是这个实现有个先天缺陷：目标对象如果是冻结的，`context[key] = this` 直接失败，严格模式下抛错。原生 `call` 没这个问题。手写版只适合理解原理，真要改 `this` 就用原生的。
+
+## 手写 apply
+
+和 `call` 只差参数形式，把数组展开就行。要注意第二个参数可以不传，也可以传类数组对象，比如 `arguments`。
+
+```js
+Function.prototype.myApply = function (context, argsArray) {
+  if (typeof this !== "function") {
+    throw new TypeError("myApply 只能被函数调用");
   }
-
-  // 2. 处理 context
-  context = (context === null || context === undefined) ? globalThis : Object(context);
-
-  // 3. 将函数 fn 设置为 context 的一个属性
-  const fnSymbol = Symbol('fn');
-  context[fnSymbol] = this;
-
-  let result;
-  // 4. 处理参数数组
-  if (argsArray) {
-    if (!Array.isArray(argsArray) && typeof argsArray[Symbol.iterator] !== 'function') {
-        // 确保 argsArray 是数组或类数组对象
-        throw new TypeError('CreateListFromArrayLike called on non-object');
-    }
-    result = context[fnSymbol](…argsArray); // 使用扩展运算符传递参数
-  } else {
-    result = context[fnSymbol](); // 没有参数的情况
+  context = context === null || context === undefined ? globalThis : Object(context);
+  const key = Symbol("fn");
+  context[key] = this;
+  try {
+    return argsArray ? context[key](...argsArray) : context[key]();
+  } finally {
+    delete context[key];
   }
-
-  // 5. 删除临时属性
-  delete context[fnSymbol];
-
-  // 6. 返回结果
-  return result;
 };
 ```
 
-### 手写bind
+原生 `apply` 对第二个参数的校验更严，传一个数字会抛 `TypeError`。上面的版本用展开运算符，传数字同样会抛错，传字符串则会按字符展开，原生版本对字符串是按类数组逐个取下标，结果其实一样。差别不大，不必在手写版里复刻全部校验。
 
-```JavaScript
-Function.prototype.myBind = function(context) {
-  // 1. 'this' 指向调用 myBind 的函数 (我们称之为 originalFunction)
-  if (typeof this !== 'function') {
-    throw new TypeError('Function.prototype.bind - what is trying to be bound is not callable');
+## 手写 bind
+
+`bind` 麻烦一点，因为返回的新函数有两种调用方式：普通调用时 `this` 用绑定的那个，被 `new` 调用时 `this` 应该是新创建的实例，绑定的 `this` 要作废。
+
+```js
+Function.prototype.myBind = function (context, ...boundArgs) {
+  if (typeof this !== "function") {
+    throw new TypeError("myBind 只能被函数调用");
   }
-
-  const originalFunction = this;
-  // 2. 获取预设参数 (arguments 是类数组对象，需要转换成真数组)
-  const boundArgs = Array.prototype.slice.call(arguments, 1);
-
-  // 3. 返回一个新的函数 (boundFunction)
-  const boundFunction = function() {
-    // 获取调用 boundFunction 时传入的参数
-    const callTimeArgs = Array.prototype.slice.call(arguments);
-    const finalArgs = boundArgs.concat(callTimeArgs); // 合并预设参数和调用时参数
-
-    // 4. 处理作为构造函数调用的情况
-    // 如果 boundFunction 是通过 new 调用的, this 指向新创建的实例
-    // 此时，原来的 context 参数应该被忽略，originalFunction 的 this 应该指向这个新实例
-    if (this instanceof boundFunction) {
-      // this 指向 new 创建的实例
-      // originalFunction.apply(this, finalArgs) 等价于 new originalFunction(…finalArgs)
-      // 但为了更准确地模拟 new 的行为，我们需要让新实例的原型指向 originalFunction.prototype
-      // (这一步在下面的 prototype 设置中处理)
-      return originalFunction.apply(this, finalArgs);
-    } else {
-      // 作为普通函数调用，this 指向绑定的 context
-      return originalFunction.apply(context, finalArgs);
+  const original = this;
+  function boundFunction(...callArgs) {
+    const args = [...boundArgs, ...callArgs];
+    if (new.target) {
+      return Reflect.construct(original, args, new.target);
     }
-  };
-
-  // 5. 处理原型链：让 boundFunction 的原型继承自 originalFunction 的原型
-  // 这样，通过 new boundFunction() 创建的实例，其原型链才能正确连接到 originalFunction.prototype
-  if (originalFunction.prototype) {
-    // Object.create 是更推荐的方式，它创建一个新对象，使用现有的对象来提供新创建的对象的__proto__
-    boundFunction.prototype = Object.create(originalFunction.prototype);
-    // 或者，可以使用一个中间空函数来实现继承，但 Object.create 更简洁标准
-    // function Empty() {}
-    // Empty.prototype = originalFunction.prototype;
-    // boundFunction.prototype = new Empty();
+    return original.apply(context, args);
   }
-  // 通常也会设置 constructor 指向，但原生 bind 返回的函数的 prototype.constructor 指向原函数
-  // boundFunction.prototype.constructor = boundFunction; // 这行可以不加，看具体需求
-
+  if (original.prototype) {
+    boundFunction.prototype = Object.create(original.prototype);
+  }
   return boundFunction;
 };
 ```
+
+判断是不是 `new` 调用，用 `new.target` 比 `this instanceof boundFunction` 更准，后者在有人手动 `boundFunction.call(instance)` 时会误判。原型也要接上：`boundFunction.prototype` 继承自原函数的 `prototype`，这样 `new boundFunction()` 出来的实例，`instanceof original` 才是 `true`。
+
+再来看看原生 `bind` 的几个特性手写版没覆盖的。绑定的函数再 `bind` 一次，`this` 以第一次为准，后面的改不动，因为新函数内部已经写死了。`bound.length` 是原函数参数个数减去预设参数个数，手写版算不准。另外 `bind` 返回的函数没有 `prototype` 属性（普通函数才有），所以对它用 `instanceof` 判断要小心，这也是上面手动补原型的原因。
+
+实际写代码时三者的取舍很简单：立刻执行用 `call`，参数在数组里用展开运算符代替 `apply`，要把函数传出去当回调、或者预设参数，用 `bind`。能用箭头函数包一层解决的，比如 `setTimeout(() => user.greet(), 1000)`，就不用 `bind`，可读性更好。`bind` 真正不可替代的场合是偏函数预设参数，或者把类的方法传给第三方库当回调、对方调用方式不可控的时候。

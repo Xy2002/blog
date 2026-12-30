@@ -1,545 +1,186 @@
 ---
 author: Marshall
 pubDatetime: 2026-04-12T13:26:07Z
-title: "Antd form源码分析"
+title: "antd Form 为什么要用 Form.Item 包一层"
 slug: antd-form-source-analysis
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "在使用组件库的 Form 时，可以发现，每个属于 Form 的元素都要用 Form.Item 包裹起来，比如下面的代码："
+description: "Form.Item 包住 Input 才能收集值，靠的是 rc-field-form 的 Field 注册、cloneElement 注入受控 props，再经 dispatch 更新 FormStore 并通知观察者。"
 ---
 
-在使用组件库的 Form 时，可以发现，每个属于 Form 的元素都要用 Form.Item 包裹起来，比如下面的代码：
+用 antd 写表单，每个控件外面都要包一层 `Form.Item`，`name`、`rules` 也都写在这一层上，里面的 `Input` 反而什么都不用写：
 
-```HTML
-  <Form
-    name="wrap"
-    labelCol={{ flex: '110px' }}
-    labelAlign="left"
-    labelWrap
-    wrapperCol={{ flex: 1 }}
-    colon={false}
-    style={{ maxWidth: 600 }}
-  >
-    <Form.Item label="Normal label" name="username" rules={[{ required: true }]}>
-      <Input />
-    </Form.Item>
-
-    <Form.Item label="A super long label text" name="password" rules={[{ required: true }]}>
-      <Input />
-    </Form.Item>
-
-    <Form.Item label=" ">
-      <Button type="primary" htmlType="submit">
-        Submit
-      </Button>
-    </Form.Item>
-  </Form>
+```jsx
+<Form name="wrap" labelCol={{ flex: "110px" }} wrapperCol={{ flex: 1 }}>
+  <Form.Item label="用户名" name="username" rules={[{ required: true }]}>
+    <Input />
+  </Form.Item>
+  <Form.Item label="密码" name="password" rules={[{ required: true }]}>
+    <Input.Password />
+  </Form.Item>
+  <Form.Item label=" ">
+    <Button type="primary" htmlType="submit">Submit</Button>
+  </Form.Item>
+</Form>
 ```
 
-那为什么要这么做呢？接下来就从其源码去分析其原因。
+提交时 `onFinish` 能直接拿到 `{ username: "...", password: "..." }`。`Input` 没有绑 `value` 和 `onChange`，值是怎么被收集走的？答案就在那层包裹里。
 
-## rc-field-form
+## 逻辑不在 antd，在 rc-field-form
 
-实际上，antd 的`Form`组件是基于`rc-field-form`去实现的，`rc-field-form`也是蚂蚁的开源库，antd 的组件基本都是基于 rc 进行封装的，大部分逻辑都是在 rc 里实现的。`Form`组件就是`rc-field-form`里的`RefForm`，`Form.Item`组件是`RefForm`里的`RefForm.Field`。
+antd 的组件大多是套壳：样式和 API 在 antd，核心逻辑在 rc 系列库里。`Form` 对应 rc-field-form 的 `RefForm`，`Form.Item` 里真正干活的是 `Field`。所以看 antd 源码看不到收集值的逻辑，得去 rc-field-form 里找。
 
-`Form` 组件收集 `Field` 组件的值的过程涉及几个关键步骤和机制。以下是这个过程的总结：
+整条链路其实就四步：Field 挂载时向 Form 注册自己；Field 把受控 props 注入子控件；用户输入触发 `onChange`，Field 通过 `dispatch` 把新值写回 Form 的 store；store 通知相关 Field 重新渲染。后面逐个看。
 
-1. Field 注册:
+## Field 注册：先让 Form 知道有这个字段
 
--   当 `Field` 组件被渲染时，它会通过 `FieldContext` 注册自己到所属的 `Form` 实例中。这一步骤确保 `Form` 能够追踪到所有的 `Field` 组件。
+`Field` 是 class 组件，挂载时在 `componentDidMount` 里注册：
 
-1. 控制属性传递:
-
--   `Field` 组件使用 `getControlled` 方法来生成并传递控制属性（如 `value` 和 `onChange`）给实际的表单控件（例如 `input`）。这些控制属性直接与 `Form` 实例的状态相连。
-
-1. 用户交互和值更新:
-
--   当用户与表单控件交互（例如输入文本），控件的 `onChange` 事件被触发。这个事件处理函数负责更新 `Form` 实例中相应 Field 的值。
-
-1. 状态同步:
-
--   触发器事件使用 `dispatch` 方法更新表单的状态，传递 `updateValue` action。然后，`dispatch`方法根据`updateValue` action 调用`updateValue`方法，更新表单存储中的 Field 值，任何依赖于该字段值的组件都会根据新状态重新渲染。
-
-```mermaid
-flowchart TD
-    A[Field 组件挂载] -->|注册到 Form| B[Form 组件]
-    B --> C[生成受控组件属性getControlled]
-    C --> D[用户交互]
-    D --> E[触发器事件 如 onChange]
-    E --> F[调用 dispatch 更新状态]
-    F -->|updateValue 动作| G[更新字段值 updateValue]
-    G --> H[通知和渲染更新]
-```
-
-然后开始逐步的代码分析：
-
-### 1.Field 注册
-
-`componentDidMount`: 在组件挂载时，Field 将自身注册到表单实例中。这是通过调用`fieldContext`的`getInternalHooks`方法获取的`registerField`函数实现的。
-
-```TypeScript
-// Field.tsx
-
-  public componentDidMount() {
-    const { shouldUpdate, fieldContext } = this.props;
-
-    this.mounted = true;
-
-    // 在初始化时注册Field
-    if (fieldContext) {
-      const { getInternalHooks }: InternalFormInstance = fieldContext;
-      const { registerField } = getInternalHooks(HOOK_MARK);
-      this.cancelRegisterFunc = registerField(this);
-    }
-
-    // 如果Field未准备好，则为组件再进行一次渲染
-    if (shouldUpdate === true) {
-      this.reRender();
-    }
+```ts
+public componentDidMount() {
+  const { shouldUpdate, fieldContext } = this.props;
+  this.mounted = true;
+  if (fieldContext) {
+    const { getInternalHooks } = fieldContext;
+    const { registerField } = getInternalHooks(HOOK_MARK);
+    this.cancelRegisterFunc = registerField(this);
   }
-```
-
-注：在`props`中，`fieldContext`的存在是因为由于类组件无法在构造函数中获取上下文，因此将上下文作为 `prop` 而不是`context api` 传递。实际上`Field`组件并不是直接使用`class Field`，而是`WrapperField`这个函数组件，这个函数组件对`class Field`进行了包装，在这个函数组件内，使用`Context Api`获取了`Context`并传递给`Field`。
-
-```TypeScript
-// Field.tsx
-
-function WrapperField({ name, …restProps })
-{
-  …
-  const fieldContext = React.useContext(FieldContext);
-  …
-  return (
-    <Field
-      …
-      fieldContext={fieldContext}
-    />
-  );
-}
-```
-
-同时，为了深刻理解其原理，也要看一下 FieldContext 的实现，因为我们要了解到 registerField 的函数内部实现原理。
-
-在`Field.tsx`的顶部就从 `FieldContext.ts` 引入了 `FieldContext` ，这个 Context 的默认值为 Context 提供了一系列默认函数（如`getFieldValue`,`setFieldsValue`等），这些函数在没有合适的`Form`环境下被调用时会发出警告。
-
-```TypeScript
-// FieldContext.ts
-
-const warningFunc: any = () => {
-  warning(false, 'Can not find FormContext. Please make sure you wrap Field under Form.');
-};
-
-const Context = React.createContext<InternalFormInstance>({
-  getFieldValue: warningFunc,
-  getFieldsValue: warningFunc,
-  getFieldError: warningFunc,
-  getFieldWarning: warningFunc,
-  getFieldsError: warningFunc,
-  isFieldsTouched: warningFunc,
-  isFieldTouched: warningFunc,
-  isFieldValidating: warningFunc,
-  isFieldsValidating: warningFunc,
-  resetFields: warningFunc,
-  setFields: warningFunc,
-  setFieldValue: warningFunc,
-  setFieldsValue: warningFunc,
-  validateFields: warningFunc,
-  submit: warningFunc,
-
-  getInternalHooks: () => {
-    warningFunc();
-
-    return {
-      dispatch: warningFunc,
-      initEntityValue: warningFunc,
-      registerField: warningFunc,
-      useSubscribe: warningFunc,
-      setInitialValues: warningFunc,
-      destroyForm: warningFunc,
-      setCallbacks: warningFunc,
-      registerWatch: warningFunc,
-      getFields: warningFunc,
-      setValidateMessages: warningFunc,
-      setPreserve: warningFunc,
-      getInitialValue: warningFunc,
-    };
-  },
-});
-```
-
-同时，我们需要知道`Field`所使用的`FieldContext`是如何获得的：
-
-`Form`使用`useForm`得到`formInstance`，并且，`formInstance`实现了一系列方法来管理表单的状态，然后通过`useMemo`创建了包含`formInstance`和`validateTrigger`的记忆化对象，并传给了`FieldContext.Provider`。
-
-因此，`Field`在被`Form`包裹时，使用的 Context 其实是由`Form`所提供的。
-
-```TypeScript
-// Form.tsx
-
-const Form = ({
-  …,
-  form
-}) => {
-  …
-  const [formInstance] = useForm(form);
-  …
-  const formContextValue = React.useMemo(
-    () => ({
-      …formInstance,
-      validateTrigger,
-    }),
-    [formInstance, validateTrigger],
-  );
-
-  const wrapperNode = (
-    <ListContext.Provider value={null}>
-      <FieldContext.Provider value={formContextValue}>{childrenNode}</FieldContext.Provider>
-    </ListContext.Provider>
-  );
-  …
-}
-```
-
-这里同时也要了解一下`useForm`。这个 Hook 接收一个类型为`FormInstance`的参数`form`，通过`useRef`创建一个引用值，如果有传参就直接赋值给这个引用，如果没有就通过`FormStore`创建一个 instance 赋值给换这个引用值。
-
-```TypeScript
-// useForm.ts
-function useForm<Values = any>(form?: FormInstance<Values>): [FormInstance<Values>] {
-  const formRef = React.useRef<FormInstance>();
-  const [, forceUpdate] = React.useState({});
-
-  if (!formRef.current) {
-    if (form) {
-      formRef.current = form;
-    } else {
-      // Create a new FormStore if not provided
-      const forceReRender = () => {
-        forceUpdate({});
-      };
-
-      const formStore: FormStore = new FormStore(forceReRender);
-
-      formRef.current = formStore.getForm();
-    }
+  if (shouldUpdate === true) {
+    this.reRender();
   }
-
-  return [formRef.current];
 }
 ```
 
-FormStore 内部实现了一系列有关表单状态的函数，并通过`getForm`将这些函数公开。
+这里有个绕弯子的地方：class 组件在构造函数里拿不到 Context，所以外面包了一个函数组件 `WrapperField`，用 `useContext(FieldContext)` 取出 context，再作为 prop 传给 class `Field`。现在新写组件不会这么干，这是老代码的历史包袱，但是不影响理解主线。
 
-```TypeScript
-// useForm.ts
-class FormStore {
-    …
-    public getForm = (): InternalFormInstance => ({
-        getFieldValue: this.getFieldValue,
-        getFieldsValue: this.getFieldsValue,
-        getFieldError: this.getFieldError,
-        getFieldWarning: this.getFieldWarning,
-        getFieldsError: this.getFieldsError,
-        isFieldsTouched: this.isFieldsTouched,
-        isFieldTouched: this.isFieldTouched,
-        isFieldValidating: this.isFieldValidating,
-        isFieldsValidating: this.isFieldsValidating,
-        resetFields: this.resetFields,
-        setFields: this.setFields,
-        setFieldValue: this.setFieldValue,
-        setFieldsValue: this.setFieldsValue,
-        validateFields: this.validateFields,
-        submit: this.submit,
-        _init: true,
+`FieldContext` 是谁提供的？`Form` 内部用 `useForm` 拿到 `formInstance`，再通过 Provider 把它传下去：
 
-        getInternalHooks: this.getInternalHooks,
-    });
-
-    private getInternalHooks = (key: string): InternalHooks | null => {
-        if (key === HOOK_MARK) {
-          this.formHooked = true;
-
-          return {
-            dispatch: this.dispatch,
-            initEntityValue: this.initEntityValue,
-            registerField: this.registerField,
-            useSubscribe: this.useSubscribe,
-            setInitialValues: this.setInitialValues,
-            destroyForm: this.destroyForm,
-            setCallbacks: this.setCallbacks,
-            setValidateMessages: this.setValidateMessages,
-            getFields: this.getFields,
-            setPreserve: this.setPreserve,
-            getInitialValue: this.getInitialValue,
-            registerWatch: this.registerWatch,
-          };
-    }
-
-    warning(false, '`getInternalHooks` is internal usage. Should not call directly.');
-    return null;
-  };
-  …
-  private getFieldValue = (name: NamePath) => {…}
-  …
-}
+```tsx
+const [formInstance] = useForm(form);
+const formContextValue = useMemo(
+  () => ({ ...formInstance, validateTrigger }),
+  [formInstance, validateTrigger]
+);
+return (
+  <FieldContext.Provider value={formContextValue}>
+    {childrenNode}
+  </FieldContext.Provider>
+);
 ```
 
-回到`Field`组件，在挂载阶段调用了`registerField`，此时也需要分析一下`registerField`内部实现。
+`useForm` 的逻辑很短：外部传了 `form` 实例就用外部的，没传就新建一个 `FormStore`。`FormStore` 是整个表单的状态中心，`store` 对象存所有字段的值，`fieldEntities` 数组存所有注册进来的 Field 实例，`getForm()` 把 `getFieldValue`、`setFieldsValue`、`validateFields` 这类方法暴露出去。内部方法比如 `registerField`、`dispatch` 藏在 `getInternalHooks(HOOK_MARK)` 后面，key 不对就警告加返回 null，防止外部乱调。
 
-1. **Field 实体添加到数组**:将传入的`entity`（即 Field 组件的实例）添加到`fieldEntities`数组中。`fieldEntities`是用来跟踪表单中所有`Field`的数组。这样，表单可以知道哪些`Field`是其一部分，并据此管理它们的状态。
+再来看看 `registerField` 做了什么，核心就三件：把 Field 实例 push 进 `fieldEntities`；调 `notifyWatch` 通知监听字段变化的回调；如果 Field 写了 `initialValue` 且 store 里还没有这个字段，就把初始值写进去并通知观察者。
 
-```TypeScript
-// useForm.ts
-
+```ts
 this.fieldEntities.push(entity);
-```
-
-1. **获取 Field 名称路径并通知观察者:**
-
--   `getNamePath`方法从`Field`实体中获取其名称路径。名称路径是一个标识 Field 的唯一路径（通常是一个字符串数组），用于在表单的整体状态中定位该`Field`。
--   `notifyWatch`方法使用这个名称路径来通知表单中的其他相关部分（如依赖于该`Field`的其他`Field`）。这种机制用于实现诸如`Field`间的联动逻辑。
-
-```TypeScript
-// useForm.ts
-
 const namePath = entity.getNamePath();
 this.notifyWatch([namePath]);
-```
 
-这里一同分析一下`notifyWatch`方法，这个方法的主要任务如下：
-
-2.1. **检查 Watch List**：首先检查 `watchList` 的长度。`watchList` 是一个数组，包含了注册到表单的所有回调函数。这些回调函数通常用于监听表单 Field 值的变化。
-
-2.2. **获取 Field 值**：调用 `getFieldsValue` 方法来获取当前所有 Field 的值。这个方法有两个变种：一个不带参数的，返回当前 Field 值；另一个带 `true` 参数的，返回所有 Field 的值。
-
-2.3 **执行\*\***回调\*\*：遍历 `watchList` 中的每个回调函数，并传入当前 Field 值 (`values`)、所有 Field 值 (`allValues`) 和触发变化的 Field 的名称路径 (`namePath`) 作为参数。这样，每个回调函数都能根据 Field 值的最新状态来执行相应的逻辑。
-
-```TypeScript
-// useForm.ts
-
-  private notifyWatch = (namePath: InternalNamePath[] = []) => {
-    // No need to cost perf when nothing need to watch
-    if (this.watchList.length) {
-      const values = this.getFieldsValue();
-      const allValues = this.getFieldsValue(true);
-
-      this.watchList.forEach(callback => {
-        callback(values, allValues, namePath);
-      });
-    }
-  };
-```
-
-这个方法的作用是通知所有监听表单 Field 变化的回调函数。当任何 Field 的值发生变化时（例如，通过 `Field` 组件注册或值更新），`notifyWatch` 会被调用，以确保所有相关的逻辑能够响应这些变化。
-
-1. **处理初始值：** 如果`entity`的`props`中定义了`initialValue`，则：
-
--   保存当前的表单状态到`prevStore`。
--   调用`resetWithFieldInitialValue`方法，用初始值重置 Field 值，但仅当 Field 尚未存在于表单状态中时。
--   调用`notifyObservers`方法，通知所有观察者关于 Field 值的更改。
-
-```TypeScript
- // useForm.ts
-
-    if (entity.props.initialValue !== undefined) {
-      const prevStore = this.store;
-      this.resetWithFieldInitialValue({ entities: [entity], skipExist: true });
-      this.notifyObservers(prevStore, [entity.getNamePath()], {
-        type: 'valueUpdate',
-        source: 'internal',
-      });
-    }
-```
-
-### 2.数据的收集与更新
-
-每个 `Field` 组件都有一个 `getControlled` 方法，它返回包装了更新逻辑的控件属性。这些属性包括一个特定的 `onChange` 事件处理器，当输入值发生变化时，它会更新 `Form` 的内部状态。
-
-顺带看一下 Field 的`render`函数，里面涉及到一个知识点 [cloneElement](https://fe-traning.feishu.cn/wiki/DgHVwo8ztiqW4hkFQBDcETm3ncN) ，`render`函数对`children`使用了`cloneElement`，调用了`getControlled` 方法去生成受控组件的属性修改它的 props，以达到数据收集与更新的目的。
-
-```TypeScript
-  // Field.tsx
-
-  public render() {
-    const { resetCount } = this.state;
-    const { children } = this.props;
-
-    const { child, isFunction } = this.getOnlyChild(children);
-
-    // Not need to `cloneElement` since user can handle this in render function self
-    let returnChildNode: React.ReactNode;
-    if (isFunction) {
-      returnChildNode = child;
-    } else if (React.isValidElement(child)) {
-      returnChildNode = React.cloneElement(
-        child as React.ReactElement,
-        this.getControlled((child as React.ReactElement).props),
-      );
-    } else {
-      warning(!child, '`children` of Field is not validate ReactElement.');
-      returnChildNode = child;
-    }
-
-    return <React.Fragment key={resetCount}>{returnChildNode}</React.Fragment>;
-  }
-```
-
-这里要着重分析`getControlled`方法，它是这个组件库表单处理的关键函数。
-
-`getControlled` 方法的主要作用是为表单 Field 生成一个包含所有必要属性的对象，这些属性使 Field 能够：
-
--   正确地响应用户输入（通过事件处理器，如`onChange`）。
--   与表单的内部状态同步（确保 Field 的值反映表单状态）。
--   触发验证逻辑（当 Field 值改变时）。
-
-这个方法首先从组件的 `props` 中提取了一系列属性，这些属性控制着 Field 的行为。例如：
-
--   `trigger` 通常是 `onChange`，用于指定 Field 值改变时的触发事件。
--   `getValueFromEvent` 是一个函数，用于从事件对象中提取 Field 的值。
--   `normalize` 用于在值设置前对其进行格式化或转换。
--   `valuePropName` 是值属性的名称，通常是 `value`。
-
-```TypeScript
-// Field.tsx
-
-const {
-      trigger,
-      validateTrigger,
-      getValueFromEvent,
-      normalize,
-      valuePropName,
-      getValueProps,
-      fieldContext,
-    } = this.props;
-```
-
-然后创建控制属性对象，该对象包含一系列属性和事件处理器，用来让 Field 成为受控组件。
-
-这个对象的关键是一个基于 `trigger` 属性（通常为 `onChange`）定义的事件处理器。当用户与 Field 交互（如输入文本）时，这个处理器被触发。
-
-```TypeScript
-// Field.tsx
-
-public getControlled = (childProps: ChildProps = {}) => {
-    const control = {
-      …childProps,
-      …mergedGetValueProps(value),
-    };
-    control[trigger] = (…args: EventArgs) => {…}
+if (entity.props.initialValue !== undefined) {
+  const prevStore = this.store;
+  this.resetWithFieldInitialValue({ entities: [entity], skipExist: true });
+  this.notifyObservers(prevStore, [entity.getNamePath()], {
+    type: "valueUpdate",
+    source: "internal",
+  });
 }
 ```
 
-相当于
+可以看出注册的本质是登记名册。Form 之后要校验全部字段、收集全部值、重置表单，靠的都是遍历这份名册。字段卸载时 `cancelRegisterFunc` 把自己从名册里摘掉，`preserve` 为 false 时值也一起清掉。
 
-```TypeScript
-// Field.tsx
+还有一个细节：Field 不在 Form 里面时，Context 拿到的是默认值，一堆只会打警告的空函数，警告文案就是 `Can not find FormContext. Please make sure you wrap Field under Form.`。在控制台见过这句，基本就是 `Form.Item` 写到 `Form` 外面了。
 
+## 注入受控 props：cloneElement 加 getControlled
+
+注册只是登记，值怎么进出控件靠的是渲染阶段。`Field.render` 对 children 做了 `cloneElement`：
+
+```tsx
+public render() {
+  const { children } = this.props;
+  const { child, isFunction } = this.getOnlyChild(children);
+  let returnChildNode;
+  if (isFunction) {
+    returnChildNode = child;
+  } else if (React.isValidElement(child)) {
+    returnChildNode = React.cloneElement(
+      child,
+      this.getControlled(child.props)
+    );
+  }
+  return <React.Fragment key={this.state.resetCount}>{returnChildNode}</React.Fragment>;
+}
+```
+
+也就是说 `Input` 表面上没写 `value` 和 `onChange`，实际上渲染时被 Field 偷偷塞进去了。`getControlled` 生成的 props 大致长这样：
+
+```ts
 const control = {
-    …childProps,
-   [valuePropName]: val // 一般情况下等同于 value: val,val就是这个Field的值，这确保了Field的显示值始终与内部状态同步。
-   [trigger]: (…args: EventArgs) => {…} // 一般情况下等同于 onChange: eventHandler
-}
+  ...childProps,
+  [valuePropName]: value,        // 默认就是 value: 当前字段值
+  [trigger]: eventHandler,       // 默认就是 onChange: 处理函数
+};
 ```
 
-`control`为`trigger`（一般情况下为 onChange）指定了一个事件处理器，这个处理器负责在事件发生时更新 Field 的值。
+`valuePropName` 和 `trigger` 都可以改，这正是 `Checkbox` 要写 `valuePropName="checked"` 的原因：它的值不在 `value` 上，在 `checked` 上。`Upload` 这类组件则要改 `getValueFromEvent`，因为它抛出来的事件结构和普通 input 不一样。
 
-这个事件处理器是 `getControlled` 方法的核心部分，处理用户与 Field 交互时（实际上是被 Field 包裹的组件）的行为。其逻辑如下：
+事件处理函数是整条链路的枢纽：
 
-1. 提取新值: 使用 `getValueFromEvent` 从触发的事件中提取新的 Field 值。如果没有提供 `getValueFromEvent`，则直接从事件参数中获取值。
-2. 值的规范化: 如果定义了 `normalize` 函数，则对提取的值进行额外的处理或转换。
-3. 更新表单状态: 使用内部方法 `dispatch`将新值更新到表单的状态中。这确保了表单的整体状态与 Field 的状态保持一致。
-
-```TypeScript
-// Field.tsx
-
-const originTriggerFunc: any = childProps[trigger];
-
-const eventHandler = (…args: EventArgs) => {
+```ts
+const eventHandler = (...args) => {
+  let newValue;
   if (getValueFromEvent) {
-   newValue = getValueFromEvent(…args);
+    newValue = getValueFromEvent(...args);
   } else {
-   newValue = defaultGetValueFromEvent(valuePropName, …args); // 一般情况下等同于args[0]
+    newValue = defaultGetValueFromEvent(valuePropName, ...args);
   }
-
   if (normalize) {
-    newValue = normalize(newValue, …args);
+    newValue = normalize(newValue, ...args);
   }
-
-  dispatch({
-        type: 'updateValue',
-        namePath,
-        value: newValue,
-      });// 等同于 FormStore里的this.updateValue(namePath, newValue);
-
+  dispatch({ type: "updateValue", namePath, value: newValue });
   if (originTriggerFunc) {
-     originTriggerFunc(…args);
+    originTriggerFunc(...args);
   }
 };
 ```
 
-### 3.`Form` 组件的状态更新
+顺序值得注意：先提取值，再过 `normalize` 转换，然后 dispatch 写进 store，最后才调用控件自己原本的 `onChange`。所以在 `Input` 上写的 `onChange` 拿到事件时，store 里已经是新值了，这个时候调 `form.getFieldValue("username")` 读到的就是刚输入的内容。`normalize` 适合做输入格式化，比如把金额字符串转成数字、把空格 trim 掉，转换发生在入库之前，校验和提交拿到的都是转换后的值。
 
-刚刚提到，当 `Field` 组件的值发生变化时，它通过 `dispatch` 函数触发 `Form` 实例的状态更新。`Form` 组件内部使用 `useForm` 钩子创建一个表单存储（`FormStore`），该存储管理着所有 Field 的值和状态。
+children 写成函数时走另一条路：不做 cloneElement，函数自己拿到 control 参数手动绑。自定义控件内部结构复杂、没法直接接收 `value/onChange` 时用这种写法，代价是绑定全靠手写，漏绑一个值就收集不到。
 
-当`dispatch`调用后，在内部调用了`FormStore`里的`updateValue`，`updateValue`方法的主要目的是更新表单存储中的特定 Field 值，并通知相关的观察者和依赖项关于这个更新。
+## dispatch 之后：更新 store，通知谁重渲染
 
-`updateValue`被调用后发生了三个步骤：
+`dispatch({ type: "updateValue" })` 最终调用 `FormStore.updateValue`，做三件事：
 
-1.更新存储
-
-首先使用 `getNamePath` 函数将 `name` （Field 的名称路径）转换为标准的名称路径格式，然后定义`prevStore` 变量保存当前的表单状态，最后调用 `setValue` 函数更新表单存储中对应名称路径的 Field 的值，同时调用`updateStore`方法将`this.store`进行更新。
-
-```TypeScript
-// useForm.ts
-
-private updateValue = (name: NamePath, value: StoreValue) => {
-    const namePath = getNamePath(name);
-    const prevStore = this.store;
-    this.updateStore(setValue(this.store, namePath, value));
-    //…
-}
+```ts
+private updateValue = (name, value) => {
+  const namePath = getNamePath(name);
+  const prevStore = this.store;
+  this.updateStore(setValue(this.store, namePath, value));
+  this.notifyObservers(prevStore, [namePath], {
+    type: "valueUpdate",
+    source: "internal",
+  });
+  this.notifyWatch([namePath]);
+};
 ```
 
-2.通知观察者:
+`setValue` 按 namePath 把值写进 store 的对应位置，namePath 是数组，所以 `name={["user", "name"]}` 能对应到嵌套对象 `{ user: { name: "..." } }`，提交时拿到的就是嵌套结构，不用自己拼。
 
-使用 `notifyObservers` 方法通知所有观察者有关 Field 值更新的信息，用于触发 UI 的重渲染或其他逻辑。
+`notifyObservers` 遍历所有 Field 实例，逐个调 `onStoreChange`。每个 Field 在 `onStoreChange` 里判断这次变化跟自己有没有关系：自己的字段变了、或者依赖的字段变了，才 forceUpdate 重渲染；无关的 Field 直接跳过。这就是 antd Form 输入时不整表重渲染的原因，20 个字段的表单敲一个字，只有当前字段和它的依赖项更新。对比手写受控表单把所有值放一个 state 对象里，敲一个字整个表单组件树都重渲染，字段多了差距很明显。但是手写方案胜在简单直接，字段少于 5 个、没有联动校验时，上 rc-field-form 这套反而绕。
 
-```TypeScript
-// useForm.ts
+`notifyWatch` 是给外部监听用的，对应 `Form.useWatch` 和 `onValuesChange` 这类需求。watchList 为空时直接返回，不做无用功。
 
-this.notifyObservers(prevStore, [namePath], {
-      type: 'valueUpdate',
-      source: 'internal',
-});
+依赖联动也走这条通知链。`dependencies={["password"]}` 写在确认密码的 Field 上，password 变了，确认密码的 Field 收到通知后重新校验。没写 dependencies 又想联动校验，就会碰到改了密码、确认密码的错误提示不消失的问题，根源就在这里：通知到了，但是 Field 判断和自己无关，把更新跳过了。
 
- private notifyObservers = (
-    prevStore: Store,
-    namePathList: InternalNamePath[] | null,
-    info: NotifyInfo,
-  ) => {
-    if (this.subscribable) {
-      const mergedInfo: ValuedNotifyInfo = {
-        …info,
-        store: this.getFieldsValue(true),
-      };
-      this.getFieldEntities().forEach(({ onStoreChange }) => {
-        onStoreChange(prevStore, namePathList, mergedInfo);
-      });
-    } else {
-      this.forceRootUpdate();
-    }
-  };
-```
+## 几个容易踩的坑
 
-3.通知依赖项更新:
+`Form.Item` 里只能放一个子元素。放两个控件，`getOnlyChild` 拿不到唯一 child，cloneElement 无从下手，值收集直接失效。并排两个输入框的场景，要么拆成两个 `Form.Item`，要么用 `Space.Compact` 包一层再套，或者 children 写函数手动绑。
 
-使用 `notifyWatch` 方法通知所有与该 Field 相关的依赖项，使得任何依赖于该 Field 值的逻辑都能被正确处理。
+`initialValue` 只在注册时生效一次。数据是异步请求回来的，请求完再改 `initialValue` 没用，字段早就注册完了。这个时候用 `form.setFieldsValue` 赋值，或者给 Form 加 `key` 强制整表重挂载。前者是正道，后者会把用户已输入的内容一起清掉，只适合编辑页首次加载。
 
-```TypeScript
-// useForm.ts
+受控和非受控混写也会出问题。给 `Input` 手写了 `value`，cloneElement 注入的值会覆盖还是被覆盖取决于合并顺序，实际表现是输入框打不进字或者值不更新。规则很简单：进了 `Form.Item` 的控件，`value` 和 `onChange` 就交给 Field，不要自己再绑，想监听变化用 `onValuesChange` 或 `useWatch`。
 
-this.notifyWatch([namePath]);
-```
-
-至此，rc-field-form 中，Form 和 Field 组件是如何进行数据收集和更新的大致原理如上，整个代码对于我来说还是有点复杂，可能会有纰漏或错误的地方 😂
+最后是适用边界。这套机制解决的是字段登记、值收集、校验和联动，表单越复杂收益越大；只有两三个字段的搜索框，手写 useState 更短也更好懂。理解 Field 注册加 cloneElement 注入这条主线之后，`valuePropName`、`getValueFromEvent`、`dependencies` 这些 API 就都不用背了，知道它们各自卡在链路的哪一环，需要时查文档即可。

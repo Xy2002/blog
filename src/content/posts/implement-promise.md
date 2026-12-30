@@ -4,102 +4,92 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "实现 Promise"
 slug: implement-promise
 featured: false
-draft: true
+draft: false
 tags:
   - JavaScript
-description: "在开始写代码之前，最重要的是理解 Promise 究竟是什么，它要解决什么问题。"
+description: "回调嵌套三层就没法看了，Promise 把异步结果装进一个有状态的对象里。手写 MyPromise 要处理状态凝固、then 返回新 Promise、回调返回值是 thenable 时的递归解析。"
 ---
 
-## **第一部分：Promise 的核心理念与 Promises/A+ 规范**
+请求用户信息，拿到 id 再请求订单，拿到订单再请求物流，回调写法是这样嵌下去的：
 
-在开始写代码之前，最重要的是理解 Promise 究竟是什么，它要解决什么问题。
+```js
+getUser((user) => {
+  getOrders(user.id, (orders) => {
+    getShipping(orders[0].id, (shipping) => {
+      console.log(shipping);
+    });
+  });
+});
+```
 
-**Promise 的本质** 是一个**异步操作最终完成（或失败）及其结果值的表示**。简单来说，它是一个容器，保存着某个未来才会结束的事件（通常是一个异步操作）的结果。
+嵌套层数等于异步步骤数，错误处理还得每层写一遍。Promise 把异步操作的结果装进一个对象里，状态只有三种：`pending` 待定、`fulfilled` 已兑现、`rejected` 已拒绝。状态只能从 pending 变到后两种之一，变完就凝固，再调用 `resolve` 也改不动。链式调用靠的是 `then` 每次都返回一个新 Promise，下一步的输入是上一步回调的返回值。
 
-一个 Promise 必然处于以下三种状态之一：
+手写一个符合 Promises/A+ 规范的版本，难点不在状态，在 `then` 的细节。下面用纯 JavaScript 写，拆三步。
 
-1. **待定 (Pending)**: 初始状态，既没有被兑现，也没有被拒绝。
-2. **已兑现 (Fulfilled / Resolved)**: 意味着操作成功完成。
-3. **已拒绝 (Rejected)**: 意味着操作失败。
+## 状态和 executor
 
-这个状态是**单向**的，一旦从 Pending 变为 Fulfilled 或 Rejected，状态就**凝固**了，不会再改变。这也是 Promise（承诺）这个名字的由来——一旦承诺达成（无论成功或失败），就不能反悔。
+`new MyPromise(executor)` 时 executor 立刻同步执行，拿到 `resolve` 和 `reject` 两个函数。状态变化时，要通知之前注册的回调，所以 pending 期间注册的回调先存进数组。
 
-它的核心交互点是 `then` 方法。`then` 方法接收两个参数：`onFulfilled` 和 `onRejected`，分别用于处理成功和失败的情况。Promises/A+ 规范对 `then` 方法有非常严格的定义，其中最关键的两点是：
-
-1. **异步执行**: `onFulfilled` 和 `onRejected` 回调必须是异步执行的，通常是通过微任务 (Microtask) 队列来实现，以确保执行顺序的确定性。
-2. **链式调用**: `then` 方法必须返回一个新的 Promise，这使得链式调用（`.then().then()…`）成为可能。正是这个特性，解决了传统回调函数造成的"回调地狱"问题。
-
-基于以上理解，我们可以开始着手实现一个我们自己的 Promise，我称之为 `MyPromise`。考虑到您平常的技术栈，我会使用 TypeScript 来编写，这样可以更好地利用类型系统来保证代码的健壮性。
-
-**1. 基本结构和状态**
-
-首先，我们定义 Promise 的三种状态和基本结构。
-
-```JavaScript
-// 定义三种状态
-const PENDING = 'pending';
-const FULFILLED = 'fulfilled';
-const REJECTED = 'rejected';
-
-type PromiseState = typeof PENDING | typeof FULFILLED | typeof REJECTED;
+```js
+const PENDING = "pending";
+const FULFILLED = "fulfilled";
+const REJECTED = "rejected";
 
 class MyPromise {
-  private state: PromiseState = PENDING;
-  private value: any = null; // 成功的值或失败的原因
-  private onFulfilledCallbacks: Function[] = [];
-  private onRejectedCallbacks: Function[] = [];
+  constructor(executor) {
+    this.state = PENDING;
+    this.value = undefined;
+    this.onFulfilledCallbacks = [];
+    this.onRejectedCallbacks = [];
 
-  constructor(executor: (resolve: (value: any) => void, reject: (reason: any) => void) => void) {
-    try {
-      executor(this.resolve, this.reject);
-    } catch (error) {
-      this.reject(error);
-    }
-  }
-
-  // 使用箭头函数绑定 this
-  private resolve = (value: any): void => {
-    // 状态只能从 pending 改变
-    if (this.state === PENDING) {
+    const resolve = (value) => {
+      if (this.state !== PENDING) return;
       this.state = FULFILLED;
       this.value = value;
-      // 执行所有成功回调
-      this.onFulfilledCallbacks.forEach(fn => fn());
-    }
-  };
+      this.onFulfilledCallbacks.forEach((fn) => fn());
+    };
 
-  private reject = (reason: any): void => {
-    if (this.state === PENDING) {
+    const reject = (reason) => {
+      if (this.state !== PENDING) return;
       this.state = REJECTED;
       this.value = reason;
-      // 执行所有失败回调
-      this.onRejectedCallbacks.forEach(fn => fn());
+      this.onRejectedCallbacks.forEach((fn) => fn());
+    };
+
+    try {
+      executor(resolve, reject);
+    } catch (error) {
+      reject(error);
     }
-  };
+  }
 }
 ```
 
-这段代码搭建了 `MyPromise` 的骨架。它有 `state` 和 `value`，并且有两个回调数组，用于处理在 `PENDING` 状态时注册的 `then` 回调。`executor` 函数在 `new MyPromise` 时立即执行，并传入 `resolve` 和 `reject` 两个函数。
+executor 里同步抛错，等于调用了 `reject`，所以要用 `try/catch` 包住。`resolve` 和 `reject` 开头都查状态，这是状态凝固的保证：`resolve(1); resolve(2);` 第二次直接被忽略，最终值是 1。
 
-**2. 实现核心的 `then` 方法**
+但是这个版本有个缺口：`resolve` 传入的如果本身是个 Promise 或者 thenable，按规范要等它落定再跟着变。完整实现里 `resolve` 要走下面第三步的解析流程，这里先简化，`then` 回调返回值的解析才是重点。
 
-`then` 方法是 Promise 的灵魂，它的实现需要非常严谨，尤其是处理链式调用和异步回调。
+## then 返回新 Promise
 
-```JavaScript
-// 在 MyPromise 类中添加 then 方法
-public then(onFulfilled?: (value: any) => any, onRejected?: (reason: any) => any): MyPromise {
-  // 处理参数穿透，如果 onFulfilled 或 onRejected 不是函数，则创建一个默认函数
-  onFulfilled = typeof onFulfilled === 'function' ? onFulfilled : value => value;
-  onRejected = typeof onRejected === 'function' ? onRejected : reason => { throw reason; };
+`then` 做三件事。参数不是函数时要穿透：`onFulfilled` 缺省就原样传值，`onRejected` 缺省就把错误继续往后抛，这样 `.then().then(fn)` 和中间没写 `catch` 的链才能正常工作。回调必须异步执行，哪怕 Promise 已经落定，规范要求 `then` 的回调不能在当前同步代码里跑，用 `queueMicrotask` 排进微任务队列。最后返回新 Promise `promise2`，它的状态由回调的返回值决定。
+
+```js
+then(onFulfilled, onRejected) {
+  onFulfilled =
+    typeof onFulfilled === "function" ? onFulfilled : (value) => value;
+  onRejected =
+    typeof onRejected === "function"
+      ? onRejected
+      : (reason) => {
+          throw reason;
+        };
 
   const promise2 = new MyPromise((resolve, reject) => {
-    const handleCallback = (callback: Function, handler: (value: any) => void) => {
-      // 模拟微任务异步执行
+    const handle = (callback) => {
       queueMicrotask(() => {
         try {
           const x = callback(this.value);
-          // 解析 then 回调的返回值 x
-          this.resolvePromise(promise2, x, resolve, reject);
+          resolvePromise(promise2, x, resolve, reject);
         } catch (error) {
           reject(error);
         }
@@ -107,20 +97,12 @@ public then(onFulfilled?: (value: any) => any, onRejected?: (reason: any) => any
     };
 
     if (this.state === FULFILLED) {
-      handleCallback(onFulfilled!, resolve);
-    }
-
-    if (this.state === REJECTED) {
-      handleCallback(onRejected!, reject);
-    }
-
-    if (this.state === PENDING) {
-      this.onFulfilledCallbacks.push(() => {
-        handleCallback(onFulfilled!, resolve);
-      });
-      this.onRejectedCallbacks.push(() => {
-        handleCallback(onRejected!, reject);
-      });
+      handle(onFulfilled);
+    } else if (this.state === REJECTED) {
+      handle(onRejected);
+    } else {
+      this.onFulfilledCallbacks.push(() => handle(onFulfilled));
+      this.onRejectedCallbacks.push(() => handle(onRejected));
     }
   });
 
@@ -128,45 +110,39 @@ public then(onFulfilled?: (value: any) => any, onRejected?: (reason: any) => any
 }
 ```
 
-这里的关键点是：
+可以看出 pending 时存进数组的不是原始回调，是包了一层 `handle` 的函数，因为状态变化时还要走异步执行和返回值解析这两步。用 `setTimeout` 代替 `queueMicrotask` 也能过大部分测试，但是时序和原生 Promise 不一致，混用时顺序会错，规范语境下就该用微任务。
 
--   **返回一个新的 Promise (`promise2`)**: 这是实现链式调用的基础。
--   **模拟异步执行**: 我使用了 `queueMicrotask` 来模拟规范中的异步回调，`setTimeout` 也可以，但 `queueMicrotask` 更符合 V8 引擎的底层实现。
--   **处理 `then` 的返回值**: `then` 内部回调（`onFulfilled` 或 `onRejected`）的返回值 `x` 需要被特殊处理，这个过程通常被称为 "Promise Resolution Procedure"。
+回调里抛错，`promise2` 就 rejected，这是 `catch` 能接住前面任何一步错误的原因。`catch` 本身不用单独实现，它就是 `then(null, onRejected)`。
 
-**3. 实现 Promise Resolution Procedure**
+## 解析回调返回值
 
-这是最复杂但也是最关键的一步，它定义了如何根据 `then` 回调的返回值 `x` 来决定 `promise2` 的状态。
+回调返回值 `x` 决定 `promise2` 的状态，规则叫 Promise Resolution Procedure，是整个实现最绕的部分。`x` 是普通值，直接 fulfilled。`x` 是 Promise 或 thenable（有 `then` 方法的对象），要等它落定，`promise2` 跟着它的结果走，而且它落定的值如果还是 thenable，要递归解析下去。
 
-```JavaScript
-// 在 MyPromise 类中添加 resolvePromise 方法
-private resolvePromise(promise2: MyPromise, x: any, resolve: (value: any) => void, reject: (reason: any) => void): void {
-  // 防止循环引用
+```js
+function resolvePromise(promise2, x, resolve, reject) {
   if (promise2 === x) {
-    return reject(new TypeError('Chaining cycle detected for promise #<MyPromise>'));
+    return reject(new TypeError("Chaining cycle detected"));
   }
 
-  let called = false; // 防止重复调用
-
-  if ((typeof x === 'object' && x !== null) || typeof x === 'function') {
+  if ((typeof x === "object" && x !== null) || typeof x === "function") {
+    let called = false;
     try {
       const then = x.then;
-      if (typeof then === 'function') {
-        // 如果 x 是一个 thenable 对象或 Promise
-        then.call(x,
-          (y: any) => { // x.then 的 resolve 回调
+      if (typeof then === "function") {
+        then.call(
+          x,
+          (y) => {
             if (called) return;
             called = true;
-            this.resolvePromise(promise2, y, resolve, reject); // 递归解析
+            resolvePromise(promise2, y, resolve, reject);
           },
-          (r: any) => { // x.then 的 reject 回调
+          (r) => {
             if (called) return;
             called = true;
             reject(r);
           }
         );
       } else {
-        // 普通对象或函数
         resolve(x);
       }
     } catch (error) {
@@ -175,15 +151,13 @@ private resolvePromise(promise2: MyPromise, x: any, resolve: (value: any) => voi
       reject(error);
     }
   } else {
-    // x 是一个普通值
     resolve(x);
   }
 }
 ```
 
-这个函数的核心逻辑是：
+三个坑都在这段里。循环引用：回调返回了 `promise2` 自己，`const p = promise.then(() => p)`，不拦就会无限等待，规范要求抛 `TypeError`。`then` 只读一次：`x.then` 可能是 getter，读第二次可能返回不同的值甚至抛错，所以先存进变量。`called` 标志防重复：thenable 的实现不可信，可能先调用 resolve 又调用 reject，或者调用完 resolve 再抛错，只认第一次。
 
-- **处理循环引用**：如果 `then` 返回了它自己，则必须抛出错误。
-- **判断 `x` 是否为 `thenable`**：如果 `x` 是一个有 `then` 方法的对象或函数，就认为它是一个 "thenable"，然后尝试以 Promise 的方式去执行它的 `then` 方法。
-- **递归解析**：如果 `x.then` 的成功回调 `y` 依然是一个 Promise 或 thenable，则需要递归调用 `resolvePromise` 直到解析出一个普通值为止。
-- **确保只调用一次**：使用 `called` 标志位确保 `resolve` 或 `reject` 只被执行一次。
+再来看看和原生 Promise 的差距。上面的版本没实现 `Promise.all`、`race`、`allSettled` 这些静态方法，也没处理 `resolve(thenable)` 的展开，未处理的 rejection 也不会触发全局警告。这些在练习里可以省，真要当库用就得补齐，或者直接用原生的。
+
+适用边界很清楚：手写 Promise 的价值是理解状态机和 thenable 解析，生产代码用原生 Promise，`async/await` 写的就是同一套语义。排查异步顺序问题时，记住两条就够：`then` 回调永远异步进微任务队列，回调返回 Promise 时外层要等它落定，多等一轮微任务。

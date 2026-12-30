@@ -1,28 +1,96 @@
 ---
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
-title: "CSS Property - border-radius"
+title: "border-radius"
 slug: css-property-border-radius
 featured: false
-draft: true
+draft: false
 tags:
   - CSS
-description: "border-radius CSS 属性使元素外边框边缘的角变圆。"
+description: "border-radius 写 8px、50%、999px 效果差很多，斜杠后面的第二组值和百分比的计算基准也容易记混。"
 ---
 
-border-radius CSS 属性使元素外边框边缘的角变圆。
+按钮写 `border-radius: 8px` 是圆角，头像写 `border-radius: 50%` 是圆，胶囊标签写 `border-radius: 999px` 是两头半圆。三个写法看起来差不多，背后的规则其实不一样，混着用就会出现椭圆头像、圆角被压扁这类问题。
 
-## 语法
+`border-radius` 是四个角的简写，四个角分别是 `border-top-left-radius`、`border-top-right-radius`、`border-bottom-right-radius`、`border-bottom-left-radius`。每个角接受两个值：水平半径和垂直半径。只写一个值时，水平和垂直用同一个，角就是四分之一圆；写两个值，角就是四分之一椭圆。
 
-这个属性实际上是 4 个不同 CSS 属性的简写：
+## 1 到 4 个值怎么分配
 
-- `border-top-left-radius`
-- `border-top-right-radius`
-- `border-bottom-right-radius`
-- `border-bottom-left-radius`
+简写里值的个数决定四个角怎么分，顺序从左上角开始顺时针：
 
-每个属性都接受*两个值*：水平半径和垂直半径。值的类型为`<length-percentage>` 。
+```css
+.card {
+  border-radius: 8px;                /* 四个角都是 8px */
+  border-radius: 8px 16px;           /* 左上、右下 8px；右上、左下 16px */
+  border-radius: 8px 16px 24px;      /* 左上 8px，右上和左下 16px，右下 24px */
+  border-radius: 8px 16px 24px 4px;  /* 左上、右上、右下、左下依次 */
+}
+```
 
-`<length>` 表示圆半径或椭圆的半长轴和半短轴的大小。负值无效。
+可以看出两个值的时候是对角成对，不是上下成对。这和 `margin: 8px 16px` 的上下、左右完全不同，记混了圆角位置就错位。只想改一个角，比如弹窗只有上面两个角是圆的，直接写长属性或者补齐四个值，比猜简写顺序稳：
 
-`<percentage>`表示圆半径或椭圆的半长轴和半短轴的大小。水平轴的百分比指的是框的宽度;垂直轴的百分比指的是框的高度。负值无效。
+```css
+.sheet {
+  border-radius: 16px 16px 0 0;
+}
+```
+
+## 斜杠后面的值
+
+椭圆角要用到斜杠。斜杠前面是四个角的水平半径，后面是四个角的垂直半径：
+
+```css
+.egg {
+  width: 200px;
+  height: 160px;
+  border-radius: 50% / 40%;
+}
+```
+
+这个时候每个角的水平半径是宽度的 50%，也就是 100px，垂直半径是高度的 40%，也就是 64px，拼出来是一个偏扁的椭圆。斜杠前后各自都能写 1 到 4 个值，分配规则和上面一样。实际项目里椭圆角用得不多，鸡蛋形、叶子形这类装饰形状才会碰到，普通卡片写一个值就够了。
+
+## 百分比按什么算
+
+百分比的基准分方向：水平半径的百分比按元素宽度算，垂直半径按元素高度算。负值无效，写了整条声明会被浏览器丢掉。
+
+头像是正方形时 `border-radius: 50%` 得到正圆。容器是 200px × 100px 的长方形时，50% 算出来水平半径 100px、垂直半径 50px，结果是椭圆。想在长方形容器里裁出正圆，靠百分比做不到，得先把容器做成正方形，或者用 `aspect-ratio: 1` 锁住比例：
+
+```css
+.avatar {
+  width: 64px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+```
+
+胶囊按钮是另一个常见场景。按钮高 36px，圆角写 `18px` 正好是半圆，但按钮高度一变就要跟着改。写 `999px` 或者 `50%` 呢？`50%` 在宽 120px、高 36px 的按钮上算出水平半径 60px、垂直半径 18px，形状是椭圆角，边缘曲线和半圆不一样，细看能看出来。写一个远大于高度的值，比如 `999px`，浏览器会把半径压到能放下的最大值，两头就是规整的半圆，高度变化也不用改代码。胶囊形状选 `999px`，正圆选 `50%`，判断标准就看形状跟不跟尺寸绑定。
+
+## 半径太大会被等比缩小
+
+还有一条容易忽略的规则：相邻两个角的半径之和超过了这条边的长度，浏览器会把所有角的半径按同一个比例缩小，直到放得下为止。
+
+举个例子，盒子宽 100px、高 60px，写 `border-radius: 80px 20px`。上边两个角的水平半径是 80px 和 20px，加起来正好 100px；左边两个角的垂直半径是 80px 和 20px，加起来 100px，超过了高度 60px。缩小比例按最紧的那条边算，60 / 100 = 0.6，于是四个角的半径全部乘以 0.6，变成 48px 和 12px。写的时候以为右上角是 20px，实际只有 12px，就是这么来的。
+
+`999px` 的胶囊写法利用的正是这条规则，半径被压到高度的一半为止。所以看到圆角比预期小，先查是不是某个角写得太大，把其他角一起压小了。
+
+## 圆角裁不掉子元素
+
+`border-radius` 只改变元素自身的边框和背景形状，子元素超出圆角的部分照样会露出来。卡片里放一张贴边的图片，图片的直角会盖住卡片的圆角：
+
+```css
+.card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+```
+
+加上 `overflow: hidden` 才能把子元素裁进圆角里。但是这个时候卡片内部如果有 dropdown、tooltip 这类要溢出显示的元素，也会被一起裁掉。两种需求冲突时，裁剪要放到图片自己的容器上，或者给图片单独写同样的圆角，不要在卡片层一刀切。
+
+再来看看边框和阴影。`box-shadow` 跟着圆角走，不用额外处理。边框粗细不一样时，内侧圆角半径等于外侧半径减边框宽度，边框宽到超过半径，内侧就变成直角。比如半径 8px、边框 10px，内圆角直接归零。粗边框加小圆角的组合，效果往往和设计稿对不上，原因就在这里。
+
+## 和 clip-path 比
+
+裁圆形还有 `clip-path: circle(50%)` 这个选择。两者差别在三处：`border-radius` 保留边框和阴影，`clip-path` 会把边框、阴影一起裁掉；点击区域方面两者都会跟着形状走；`clip-path` 能裁任意多边形，`border-radius` 只能做圆角。普通圆角、圆形头像用 `border-radius`，斜切角、异形遮罩才轮到 `clip-path`。
+
+留一个坑收尾：`border-radius` 写在 `border-collapse: collapse` 的 table 上不生效，表格边框合并模式下圆角会被忽略。要给表格做圆角，得改成 `border-collapse: separate` 再处理单元格边框，或者在外面套一层带 `overflow: hidden` 的容器。套容器最省事，代价是多一层 DOM。
