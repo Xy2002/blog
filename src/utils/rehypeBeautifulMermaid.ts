@@ -13,6 +13,27 @@ const colors = {
   border: "var(--border)",
 };
 
+// The library derives node fills with color-mix() from bg+fg, which breaks
+// when bg/fg are CSS variables. Override the derived variables with the
+// blog's own tokens so nodes stay subtle in both themes.
+const styleOverride = `<style>
+.mermaid-figure svg { max-width: 100%; height: auto; }
+.mermaid-figure {
+  --_text: var(--foreground);
+  --_text-sec: var(--muted-foreground);
+  --_text-muted: var(--muted-foreground);
+  --_text-faint: var(--muted-foreground);
+  --_line: var(--muted-foreground);
+  --_arrow: var(--accent);
+  --_node-fill: var(--muted);
+  --_node-stroke: var(--border);
+  --_group-fill: transparent;
+  --_group-stroke: var(--border);
+  --_inner-stroke: var(--border);
+  --_key-badge: var(--muted);
+}
+</style>`;
+
 function textOf(node: any): string {
   if (node.type === "text") return node.value;
   return (node.children ?? []).map(textOf).join("");
@@ -32,7 +53,7 @@ export function rehypeBeautifulMermaid() {
           type: "element",
           tagName: "figure",
           properties: { className: ["mermaid-figure"] },
-          children: [{ type: "raw", value: svg }],
+          children: [{ type: "raw", value: styleOverride + svg }],
         };
       } catch {
         // Leave the code block as-is if rendering fails.

@@ -59,6 +59,14 @@
       @apply opacity-75;
     }
 
+    figure.mermaid-figure {
+      @apply my-6 overflow-x-auto;
+
+      svg {
+        @apply mx-auto block h-auto max-w-full;
+      }
+    }
+
     table {
       th,
       td {
