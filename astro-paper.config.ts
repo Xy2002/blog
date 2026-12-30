@@ -23,7 +23,7 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: true,
-      url: "https://github.com/Xy2002/naiquoy-blog/edit/main/",
+      url: "https://github.com/Xy2002/blog/edit/main/",
     },
     search: "pagefind",
     toc: true,
