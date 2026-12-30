@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "React 渲染策略详解：CSR、SSR、SSG 与 ISR 的深度剖析"
 slug: react-rendering-strategies-csr-ssr-ssg-isr
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "早期互联网的网页主要由静态 HTML 构成，随着 JavaScript 的兴起和发展，网页应用变得日益动态化和复杂化。JavaScript 从最初仅用于基本的文档对象模型（DOM）操作，逐渐演变为能够"

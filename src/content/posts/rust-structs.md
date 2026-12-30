@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "4. 结构体"
 slug: rust-structs
 featured: false
-draft: false
+draft: true
 tags:
   - Rust
 description: "结构体（Struct）是 Rust 中用于将相关的数据组合在一起的一种自定义数据类型，类似于其他语言中的\"类\"或\"记录\"。Rust 的结构体非常灵活，适用于定义复杂的数据模型。"

@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSSOM"
 slug: cssom
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "CSS Object Model（CSSOM）是一组用于读取和修改文档的样式相关（CSS）信息的API。换句话说，类似于DOM使文档的结构和内容可以从JavaScript读取和修改的方式，CSSOM使"

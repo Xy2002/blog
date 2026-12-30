@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "文本溢出显示省略号"
 slug: text-overflow-ellipsis
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "关于文本溢出显示省略号的 CSS 笔记。"

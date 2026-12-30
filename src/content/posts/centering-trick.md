@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "居中技巧(Centering Trick)"
 slug: centering-trick
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "这一招要想奏效，有 4 个重要因素："

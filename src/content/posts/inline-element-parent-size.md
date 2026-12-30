@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "内联元素导致父级容器尺寸稍大"
 slug: inline-element-parent-size
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "浏览器将内联元素处理得像排版文本一样，对于文本来说，你需要一点额外的空间，这样段落中的行就不会挤得太紧，这是有道理的，这样段落中的行就不会挤得太紧。"

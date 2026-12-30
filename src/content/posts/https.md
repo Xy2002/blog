@@ -4,7 +4,7 @@ pubDatetime: 2026-03-20T03:00:32Z
 title: "HTTPS"
 slug: https
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "info HTTPS（HTTP over SSL）是HTTP协议的加密版本。它使用 SSL 或 TLS 加密客户端和服务器之间的所有通信。这种安全连接允许客户端与服务器安全地交换敏感数据，例如进行银行"

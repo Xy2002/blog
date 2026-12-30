@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:26:07Z
 title: "ErrorBoundary(错误边界)"
 slug: react-error-boundary
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "默认情况下，如果应用程序在渲染过程中抛出错误，React 将从屏幕上删除其 UI。为了防止这种情况，你可以将 UI 的一部分包装到 错误边界 中。错误边界是一个特殊的组件，可让你显示一些备用 UI，而"

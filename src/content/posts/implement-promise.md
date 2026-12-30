@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "实现 Promise"
 slug: implement-promise
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "在开始写代码之前，最重要的是理解 Promise 究竟是什么，它要解决什么问题。"

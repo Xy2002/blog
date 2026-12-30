@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:25:45Z
 title: "Class 组件的 HOCs 和 Render Props"
 slug: react-class-hoc-render-props
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "1. 代码复用：将多个组件共享的逻辑（如数据获取、订阅/取消订阅、日志记录、权限校验等）提取出来。 2. Props 代理：可以拦截、修改、增加传入被包裹组件的 props。 3. 状态与生命周期管理"

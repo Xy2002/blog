@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "heo 源码分析"
 slug: heo-source-analysis
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "为了对 useSyncExternalStore 这个 hook 能有更深入的了解，选择了 heo 这个状态管理库来进行分析及学习。"

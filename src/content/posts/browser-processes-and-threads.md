@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "浏览器中的进程和线程"
 slug: browser-processes-and-threads
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "在现代计算环境中，操作系统通过进程 (Process) 和线程 (Thread) 这两种核心机制来实现并发执行和资源管理，这对于需要同时处理多个复杂任务的应用程序至关重要。进程被定义为操作系统进行资源"

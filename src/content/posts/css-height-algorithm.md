@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS高度算法"
 slug: css-height-algorithm
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "在默认情况下，元素的宽度（width）是向上查找其父元素的尺寸来确定的，而元素的高度（height）则是向下查找其子元素的尺寸来确定的。元素的宽度是根据其父元素的大小计算的，但元素的高度是根据其子元素…"

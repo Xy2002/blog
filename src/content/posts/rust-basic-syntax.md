@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "1. 基础语法"
 slug: rust-basic-syntax
 featured: false
-draft: false
+draft: true
 tags:
   - Rust
 description: "我认为学习一门编程语言，要先看得懂代码，因此，学习的第一步就是先了解语法，才能快速的学会一门编程语言。"

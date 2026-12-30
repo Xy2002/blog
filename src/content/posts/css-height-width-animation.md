@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T07:48:55Z
 title: "仅使用 CSS 实现高度以及宽度动画"
 slug: css-height-width-animation
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "使用 interpolate-size 属性或 calc-size() 函数来启用从长度到固有尺寸关键字及反向的平滑过渡和动画。interpolate-size允许在长度和固有尺寸关键词之间进行插值，…"

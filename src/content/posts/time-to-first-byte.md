@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Time to First Byte"
 slug: time-to-first-byte
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "Time to First Byte (TTFB) 是指从浏览器请求一个页面到它从服务器收到第一个字节的信息的时间。这个时间包括DNS查询和使用TCP 协议握手建立连接，如果请求是通过HTTPS进行的"

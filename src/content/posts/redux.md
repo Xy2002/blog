@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:08Z
 title: "Redux"
 slug: redux
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "它以集中式 Store（centralized store）的方式对整个应用中使用的状态进行集中管理，其规则确保状态只能以可预测的方式更新。"

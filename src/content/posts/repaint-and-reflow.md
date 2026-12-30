@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "重绘与重排"
 slug: repaint-and-reflow
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "重排（Reflow）和重绘（Repaint）是浏览器渲染流程中的两个核心概念，它们是理解前端性能优化绕不开的关键环节。我会从它们的定义、区别、性能影响以及优化策略这几个方面来详细阐述。"

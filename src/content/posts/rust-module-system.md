@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "6. 模块系统"
 slug: rust-module-system
 featured: false
-draft: false
+draft: true
 tags:
   - Rust
 description: "Rust 有许多功能可以让你管理代码的组织，包括哪些内容可以被公开，哪些内容作为私有部分，以及程序每个作用域中的名字。这些功能，有时被统称为 \"模块系统（the module system）\"，包括："

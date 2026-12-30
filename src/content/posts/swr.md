@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "swr"
 slug: swr
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "使用 SWR，组件将会不断地、自动获得最新数据流。 UI 也会一直保持快速响应。"

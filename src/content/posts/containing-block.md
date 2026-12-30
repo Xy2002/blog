@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T07:26:34Z
 title: "包含块(Containing  Block)"
 slug: containing-block
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "元素的大小和位置通常受其包含块的影响。通常，包含块是元素最近的块级祖先的内容区域。举一个很经典的例子：absolute 布局的元素到底会基于什么元素进行定位，因此弄清楚包含块的概念是很重要的。"

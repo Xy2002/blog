@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS的宽度值"
 slug: css-width-values
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "CSS 中的宽度值可以是内在值（intrinsic value）或外在值（extrinsic value）。内在值是指基于元素自身的内容来决定宽度的值，而外在值则是指基于父元素提供的可用空间来决定宽度…"

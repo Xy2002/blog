@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:25:41Z
 title: "不可变数据"
 slug: immutable-data
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "在现在的前端开发中，通常将数据视为不可变的，意思是，当数据发生变化时，并不是重写对象，而是创建新的对象。在这个过程中，新的数据进行有副作用的操作都不会影响之前的数据。这样的设计有助于提高程序的可预测性"

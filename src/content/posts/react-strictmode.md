@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:18Z
 title: "StrictMode"
 slug: react-strictmode
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "17 和 18 有区别 使用StrictMode来启用组件树内部的额外开发行为和警告："

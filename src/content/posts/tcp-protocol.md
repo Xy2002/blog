@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "TCP 协议"
 slug: tcp-protocol
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "概述 TCP 把连接作为最基本的对象，每一条 TCP 连接都有两个端点，这种断点我们叫作套接字（socket），它的定义为端口号拼接到 IP 地址即构成了套接字，例如，若 IP 地址为 192.3.4"

@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T07:44:36Z
 title: "边距折叠(Margin Collapse)"
 slug: margin-collapse
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "从设计初衷来看，边距坍塌是为了让连续的文本内容（如段落、标题）之间的垂直间距看起来更自然和符合排版习惯。如果没有坍塌，连续段落间的间距会是上一个段落的 margin-bottom 加上下一个段落的 m…"

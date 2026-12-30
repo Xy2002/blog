@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:26:05Z
 title: "虚拟列表"
 slug: react-virtual-list
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "当网页需要渲染大量列表项时，会对浏览器性能造成极大挑战，不仅渲染时卡顿，当渲染完成后，滚动页面也会非常卡顿，因此这个问题需要得到解决。"

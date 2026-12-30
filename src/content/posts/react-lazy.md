@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "lazy"
 slug: react-lazy
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "lazy 能够让你在组件第一次被渲染之前延迟加载组件的代码。 在组件外部调用 lazy，以声明一个懒加载的 React 组件:"

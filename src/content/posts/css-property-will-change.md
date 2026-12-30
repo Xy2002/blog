@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS Property - will-change"
 slug: css-property-will-change
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "CSS 属性 will-change 为 web 开发者提供了一种告知浏览器该元素会有哪些变化的方法，这样浏览器可以在元素属性真正发生变化之前提前做好对应的优化准备工作。这种优化可以将一部分复杂的计算…"

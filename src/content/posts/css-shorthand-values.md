@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS属性的速记值"
 slug: css-shorthand-values
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "如果传递两个值，第一个值用于垂直方向（上/下），第二个值用于水平方向（左/右）。"

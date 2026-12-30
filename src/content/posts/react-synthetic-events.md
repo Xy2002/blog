@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:07Z
 title: "React 合成事件"
 slug: react-synthetic-events
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "Web 事件处理是构建动态和交互式用户界面的核心环节。然而，原生 DOM 事件在不同浏览器中的行为可能存在差异，例如事件对象的属性不一致、事件触发顺序的细微差别等，这给开发者带来了兼容性方面的挑战 。"

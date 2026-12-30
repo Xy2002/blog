@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Profiler"
 slug: react-profiler
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "进行性能分析会增加一些额外的开销，因此 在默认情况下，它在生产环境中是被禁用的。如果要启用生产环境下的性能分析，你需要启用 特殊的带有性能分析功能的生产构建(例如 yarn build --profi"

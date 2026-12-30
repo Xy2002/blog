@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:26:51Z
 title: "Fiber"
 slug: react-fiber
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "1. 暂停、中止和恢复工作 2. 为不同类型的更新分配优先级 3. 重用之前已完成的工作 4. 取消不再需要的任务"

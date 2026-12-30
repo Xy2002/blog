@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS Property - position"
 slug: css-property-position
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "静态布局，元素根据常规布局流进行定位。top、right、bottom、left 和 z-index 属性不起作用。这是默认值。"

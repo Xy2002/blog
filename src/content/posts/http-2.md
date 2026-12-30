@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "HTTP 2"
 slug: http-2
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "HTTP/2，即超文本传输协议第二版，是自 1997 年 HTTP/1.1 (RFC 2068) 标准化以来，HTTP 协议的第一个主要修订版本 。该协议旨在通过引入头部压缩、请求与响应的多路复用以及"

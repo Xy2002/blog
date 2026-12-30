@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "如何去实现一个左侧固定宽度，右边自适应的两栏布局"
 slug: two-column-layout-fixed-fluid
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "在网页设计中，左侧固定宽度、右侧自适应宽度的两栏布局非常常见。以下是几种主流的实现方式："

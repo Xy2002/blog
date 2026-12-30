@@ -4,7 +4,7 @@ pubDatetime: 2026-01-07T07:36:30Z
 title: "柯里化"
 slug: currying
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "柯里化不仅仅是一种编程技巧，更是一种函数式编程思想的体现。"

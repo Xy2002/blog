@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "浏览器工作原理"
 slug: how-browsers-work
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "浏览器的主要功能是通过从服务器上请求网络资源并在浏览器窗口中显示该资源，从而展示你选择的网络资源。该资源通常是一个HTML文档，但也可能是一个PDF、图片或其他类型的内容。资源的位置是由用户用URI（"

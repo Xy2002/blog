@@ -4,7 +4,7 @@ pubDatetime: 2026-03-20T03:32:49Z
 title: "HTTP 缓存"
 slug: http-cache
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "HTTP 缓存的工作流程始于客户端（如浏览器）发起一个资源请求。在请求直接发送到源服务器之前，客户端或路径上的某个中间缓存（如代理缓存、CDN 边缘节点）会检查其本地存储中是否存在该请求资源的有效副本"

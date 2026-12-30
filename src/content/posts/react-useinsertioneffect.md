@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "useInsertionEffect"
 slug: react-useinsertioneffect
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "useInsertionEffect 是为 CSS-in-JS 库的作者特意打造的。除非你正在使用 CSS-in-JS 库并且需要注入样式，否则你应该使用 useEffect 或者 useLayout"

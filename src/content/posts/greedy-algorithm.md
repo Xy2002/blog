@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "贪心算法"
 slug: greedy-algorithm
 featured: false
-draft: false
+draft: true
 tags:
   - Algorithm
 description: "贪心算法是一种在每个步骤中都选择当前看起来最优的解决方案的算法设计范式。它寄希望于通过一系列局部最优的选择，最终能够导向全局最优解。这个思想简单、直接，并且在很多情况下非常高效。"

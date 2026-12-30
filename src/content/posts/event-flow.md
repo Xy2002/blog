@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "事件流"
 slug: event-flow
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "事件流（Event Flow），亦称事件传播（Event Propagation），是指当 DOM（文档对象模型）中发生一个事件时，该事件在 DOM 元素间接收和处理的过程或顺序 。它描述了一个事件从"

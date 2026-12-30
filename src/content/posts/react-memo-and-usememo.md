@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "memo & useMemo"
 slug: react-memo-and-usememo
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "使用 memo 将组件包装起来，以获得该组件的一个 记忆化 版本。通常情况下，只要该组件的 props 没有改变，这个记忆化版本就不会在其父组件重新渲染时重新渲染。但 React 仍可能会重新渲染它："

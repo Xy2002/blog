@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T07:55:56Z
 title: "哈夫曼编码"
 slug: huffman-coding
 featured: false
-draft: false
+draft: true
 tags:
   - Algorithm
 description: "前言 作为一名前端工程师，我们日常工作中虽然不直接实现压缩算法，但理解其核心思想对于优化网络传输、提升应用性能至关重要。例如，HTTP 协议中的内容编码（Content-Encoding），以及 we"

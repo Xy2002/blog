@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Style Observer - 观测CSS属性的变化"
 slug: style-observer-css-property-changes
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "像GitHub - keithclark/ComputedStyleObserver和GitHub - PixelsCommander/StyleObserver 这两个库，本质上都是依靠 rAF +…"

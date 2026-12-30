@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "CSS Property - contain(Containment)"
 slug: css-property-contain
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "contain 属性是一个 CSS Property，它用于指示浏览器将一个元素及其内容尽可能地独立于页面上的其他部分来处理。这样做的目的是提高页面的性能，因为浏览器可以减少需要考虑的元素范围，从而减…"

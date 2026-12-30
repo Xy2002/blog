@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Symbol 的静态属性"
 slug: symbol-static-properties
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "Symbol.hasInstance 用于判断某对象是否为某构造器的实例。因此你可以用它自定义 instanceOf 操作符在某个类上的行为。"

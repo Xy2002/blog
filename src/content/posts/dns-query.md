@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "DNS查询"
 slug: dns-query
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "DNS查询（也称为DNS请求）是从用户的计算机（DNS客户端）向DNS服务器发送的信息需求。在大多数情况下，发送DNS请求是为了询问与一个域名相关的IP地址。试图到达一个域名，实际上是一个DNS客户端"

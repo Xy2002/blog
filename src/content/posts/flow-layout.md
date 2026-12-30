@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Flow Layout(流式布局)"
 slug: flow-layout
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "流式布局，即文档流，是块级和内联级元素在页面上的默认显示方式。文档流是页面布局的基础，其中内联元素按文本方向排列（例如英语的从左到右），块级元素按块流方向布局，该方向基于父元素的写入模式（初始值：ho…"

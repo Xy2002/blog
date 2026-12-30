@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "call、apply和bind"
 slug: call-apply-bind
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "call、apply 和 bind 是 Function.prototype 上的方法，它们允许我们显式地为一个函数设置其执行时的 this 值，并且可以传递参数给这个函数。"

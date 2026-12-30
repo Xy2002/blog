@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "BFC(block formatting context)"
 slug: bfc-block-formatting-context
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "在层叠样式表 (CSS) 的世界中，元素的最终视觉呈现不仅仅是其自身属性的简单表达，更是其所处\"环境\"共同作用的结果。这个环境，在 CSS 中被称为格式化上下文 (Formatting Context…"

@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "new"
 slug: new-operator
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "MDN 中对 new 的定义 new 运算符允许开发者创建一个用户定义对象类型的实例，或一个具有构造函数的内置对象类型的实例。"

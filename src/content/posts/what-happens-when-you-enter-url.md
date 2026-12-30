@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T08:38:25Z
 title: "从输入URL到页面展现，发生了什么？"
 slug: what-happens-when-you-enter-url
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "理解这一完整流程对于 Web 开发者、性能工程师和系统架构师至关重要。它不仅揭示了网页加载缓慢或出错的潜在原因，也为性能优化、用户体验提升和构建健壮的 Web 应用提供了基础。本文将深入剖析从 URL"

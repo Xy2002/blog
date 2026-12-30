@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "基础数据类型与引用数据类型"
 slug: primitive-and-reference-types
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "JavaScript 将其数据类型主要划分为两大阵营：基础数据类型（或称基本数据类型） 与 引用数据类型（或称复杂数据类型） 。这一划分并非仅仅是学术上的分类，它从根本上决定了数据如何在内存中存储、变"

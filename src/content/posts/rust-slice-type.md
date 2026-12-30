@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "3. Slice 类型"
 slug: rust-slice-type
 featured: false
-draft: false
+draft: true
 tags:
   - Rust
 description: "在 Rust 中，slice 是一种引用类型，它允许你引用一段连续的集合数据，而不需要复制这些数据。Slice 通常用于操作数组或 Vec 中的一部分元素，提供了一种灵活、安全的方法来访问集合的子集。"

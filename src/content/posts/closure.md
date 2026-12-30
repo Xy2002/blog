@@ -4,7 +4,7 @@ pubDatetime: 2026-03-20T02:10:47Z
 title: "闭包"
 slug: closure
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "在 JavaScript 的世界里，\"闭包 (Closure)\" 是一个我们经常听到，但初学者可能会感到有些神秘和困惑的概念。然而，理解闭包对于深入掌握 JavaScript 至关重要，它不仅是面试中"

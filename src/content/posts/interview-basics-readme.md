@@ -4,7 +4,7 @@ pubDatetime: 2026-03-19T10:22:46Z
 title: "README"
 slug: interview-basics-readme
 featured: false
-draft: false
+draft: true
 tags:
   - Interview
 description: "本索引链接到现有知识库，不新增内容。"

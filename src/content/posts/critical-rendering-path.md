@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "关键渲染路径"
 slug: critical-rendering-path
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "关键渲染路径(Critical Rendering Path)是浏览器将 HTML、CSS 和 JavaScript 转换为屏幕上的像素所要经历的一系列步骤。优化关键渲染路径可以提高渲染性能。关键渲染"

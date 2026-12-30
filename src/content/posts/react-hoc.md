@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:26:57Z
 title: "HOC"
 slug: react-hoc
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "这个模式的核心思想是逻辑复用和关注点分离。我们可以将一些跨越多个组件的通用逻辑（比如用户认证、数据获取、日志记录、性能监控等）抽离到 HOC 中，从而保持原组件的纯粹和简洁。"

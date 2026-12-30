@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:25:43Z
 title: "新旧Context"
 slug: react-context-old-vs-new
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "通过给 MessageList（context 的生产者）添加 childContextTypes 和 getChildContext，React 自动向下传递信息，子树上的所有组件（在这个例子中是 "

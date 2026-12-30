@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:39Z
 title: "useSyncExternalStore"
 slug: react-usesyncexternalstore
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "useSyncExternalStore 是一个让你订阅外部 store 的 React Hook。"

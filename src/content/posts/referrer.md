@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Referrer"
 slug: referrer
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "Referrer 和 Referer Referer 的拼写是错的，在这个字段纳入 HTTP 规范时发生了拼写错误，但是在某些规范里，这个字段的拼写是正确的，例如Referrer-Policy 就是正"

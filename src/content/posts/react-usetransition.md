@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:38Z
 title: "useTransition"
 slug: react-usetransition
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "useTransition 是一个 React Hook，可以在不阻塞用户界面的情况下更新状态。"

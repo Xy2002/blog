@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "Class 组件和 Hook 的区别"
 slug: react-class-vs-hooks
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "Class 组件和 Hook 代表了 React 中两种不同的组件编写和状态管理范式。"

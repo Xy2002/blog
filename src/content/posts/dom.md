@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "DOM"
 slug: dom
 featured: false
-draft: false
+draft: true
 tags:
   - Browser
 description: "DOM（Document Object Model）是一个代表任何HTML或XML文档并与之互动的API。DOM是一个在浏览器中加载的文档模型，将文档表示为一个节点树，其中每个节点代表文档的一部分（如"

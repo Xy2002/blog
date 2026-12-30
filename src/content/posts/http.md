@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "HTTP"
 slug: http
 featured: false
-draft: false
+draft: true
 tags:
   - Network
 description: "超文本传输协议（HTTP，全称HyperText Transfer Protocol）是万维网的基础，用于使用超文本链接加载网页。HTTP 是一个应用层协议，旨在网络设备之间传输信息，并在网络协议栈的"

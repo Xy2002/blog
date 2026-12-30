@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "作用域"
 slug: scope
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "在 JavaScript 编程中，作用域 (Scope) 是一个核心概念，它规定了变量和表达式的可访问性与生命周期。理解作用域对于编写健壮、可维护的 JavaScript 代码至关重要。"

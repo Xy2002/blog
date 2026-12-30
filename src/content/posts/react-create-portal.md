@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "createPortal"
 slug: react-create-portal
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "createPortal 可以将 JSX 作为 children 渲染至 DOM 的不同部分。"

@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "instanceOf"
 slug: instanceof
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "MDN 中对 instanceOf 的定义 instanceof 运算符用于检测构造函数的 prototype 属性是否出现在某个实例对象的原型链上。其返回值是一个布尔值。可以通过 Symbol 的静"

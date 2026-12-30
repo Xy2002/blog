@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:25:39Z
 title: "原型与原型链"
 slug: prototype-and-prototype-chain
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "JavaScript 在对象继承方面独辟蹊径，采用了所谓的 原型式继承（prototypal inheritance） 模型。与 Java 或 C++ 等语言中基于类的继承不同，JavaScript "

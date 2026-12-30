@@ -4,7 +4,7 @@ pubDatetime: 2026-04-12T13:27:08Z
 title: "setState 是同步还是异步"
 slug: react-setstate-sync-or-async
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "关于 React 中 setState 是同步还是异步的，最准确的回答是：它在不同的执行上下文中表现不同，有时是异步的，有时是同步的。但其核心设计理念是倾向于\"异步\"批量更新，以达到性能优化的目的。"

@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "cloneElement"
 slug: react-clone-element
 featured: false
-draft: false
+draft: true
 tags:
   - React
 description: "调用 cloneElement 方法会基于 element 创建一个新的 React 元素，但新元素具有不同的 props 和 children："

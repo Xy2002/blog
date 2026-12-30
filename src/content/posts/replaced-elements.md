@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "可替换元素(replaced elements)"
 slug: replaced-elements
 featured: false
-draft: false
+draft: true
 tags:
   - CSS
 description: "在 CSS 中，可替换元素的展现效果不是由 CSS 来控制的。这些元素是一种外部对象，它们外观的渲染，是独立于 CSS 的。"

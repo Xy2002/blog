@@ -4,7 +4,7 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "V8 引擎垃圾回收机制深度剖析"
 slug: v8-garbage-collection
 featured: false
-draft: false
+draft: true
 tags:
   - JavaScript
 description: "V8 引擎作为 Google 开源的高性能 JavaScript 和 WebAssembly 引擎，是 Chrome 浏览器和 Node.js 等关键技术的动力核心 。它通过将 JavaScript "
