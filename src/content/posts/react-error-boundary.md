@@ -1,22 +1,24 @@
 ---
 author: Marshall
 pubDatetime: 2026-04-12T13:26:07Z
-title: "ErrorBoundary(错误边界)"
+title: "错误边界"
 slug: react-error-boundary
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "默认情况下，如果应用程序在渲染过程中抛出错误，React 将从屏幕上删除其 UI。为了防止这种情况，你可以将 UI 的一部分包装到 错误边界 中。错误边界是一个特殊的组件，可让你显示一些备用 UI，而"
+description: "一个小组件渲染时抛错，整页跟着白屏。错误边界把崩溃关在一块区域里，React Router 和 Remix 又各自提供了一套路由级的写法。"
 ---
 
-## React 中的 ErrorBoundary
+页面上有个图表组件，接口少返回了一个字段，渲染时读了 `undefined` 的属性直接抛错。结果不是图表那一块空白，而是整个页面被 React 从屏幕上删掉，用户看到白屏。
 
-默认情况下，如果应用程序在渲染过程中抛出错误，React 将从屏幕上删除其 UI。为了防止这种情况，你可以将 UI 的一部分包装到 **错误边界** 中。错误边界是一个特殊的组件，可让你显示一些备用 UI，而不是显示例如错误消息这样崩溃的部分。
+错误边界（ErrorBoundary）的思路其实很直接：把一块 UI 包起来，里面崩了就换一块备用 UI 显示，外面的导航、侧栏照常能用。崩溃被关在出事的那块区域里。
 
-要实现错误边界组件，需要提供 `static getDerivedStateFromError`，它允许你更新状态以响应错误并向用户显示错误消息。还可以选择实现 `componentDidCatch` 来添加一些额外的逻辑，例如将错误添加到分析服务。
+## 类组件写一个错误边界
 
-```JavaScript
+错误边界目前只能用类组件写，函数组件没有对应的写法。需要两个方法：`static getDerivedStateFromError` 负责切到备用 UI，`componentDidCatch` 负责把错误报出去。下面的代码是最小实现：
+
+```jsx
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -24,70 +26,86 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    // 更新状态，以便下一次渲染将显示后备 UI。
     return { hasError: true };
   }
 
   componentDidCatch(error, info) {
-    // 示例“组件堆栈”：
-    //   在 ComponentThatThrows 中（由 App 创建）
-    //   在 ErrorBoundary 中（由 APP 创建）
-    //   在 div 中（由 APP 创建）
-    //   在 App 中
     logErrorToMyService(error, info.componentStack);
   }
 
   render() {
     if (this.state.hasError) {
-      // 你可以渲染任何自定义后备 UI
       return this.props.fallback;
     }
-
     return this.props.children;
   }
 }
 ```
 
-目前还没有办法将错误边界编写为**函数式组件**。但是你不必自己编写错误边界类。例如，可以使用 `react-error-boundary` 包来代替。
+用的时候把可能崩的那块包进去，`fallback` 传备用 UI：
 
-## React Router 中的 ErrorBoundary
+```jsx
+<ErrorBoundary fallback={<p>图表加载失败</p>}>
+  <Chart />
+</ErrorBoundary>
+```
 
-当在 loader、action 或组件渲染中引发异常时，将渲染错误路径 (`<Route errorElement>`)，而不是路由的正常渲染路径 (`<Route element>`)，并且通过 useRouteError 提供错误。
+可以看出两个方法的分工：`getDerivedStateFromError` 只管改 state，让下一次渲染显示 fallback；上报、打日志这类副作用放 `componentDidCatch`，它还能拿到 `info.componentStack`，知道是哪个组件崩的。
 
-> 如果不想指定 React 元素（即 errorElement={<MyErrorBoundary />}），可以指定一个 ErrorBoundary 组件（即 ErrorBoundary={MyErrorBoundary}），React Router 将在内部调用 createElement。
+但是粒度要想清楚。包得太粗，一个小组件崩了整页换成错误提示；包得太细，每个组件都套一层，fallback 满天飞。实际一般按区域包：图表一块、列表一块、路由页面一块。
 
-```JavaScript
-<Route  path="/invoices/:id"
-  // if an exception is thrown here
-  loader={loadInvoice}
-  // here
-  action={updateInvoice}
-  // or here
-  element={<Invoice />}
-  // this will render instead of `element`
-  errorElement={<ErrorBoundary />}
-  />;
+## 自己写还是用 react-error-boundary
 
-function Invoice() {
-  return <div>Happy {path}</div>;
+上面的类组件能用，但是少了几个实际项目里马上会要的东西：fallback 里显示具体错误、点按钮重试恢复、某个 key 变了自动重置。这些自己补也能补，就是每个项目都要补一遍。
+
+如果用 `react-error-boundary` 的话，这几样都是现成的：
+
+```jsx
+import { ErrorBoundary } from "react-error-boundary";
+
+function Fallback({ error, resetErrorBoundary }) {
+  return (
+    <div role="alert">
+      <p>出错了：{error.message}</p>
+      <button onClick={resetErrorBoundary}>重试</button>
+    </div>
+  );
 }
 
-function ErrorBoundary() {
-  let error = useRouteError();
-  console.error(error);
-  // Uncaught ReferenceError: path is not defined  return <div>Dang!</div>;
+<ErrorBoundary FallbackComponent={Fallback} resetKeys={[userId]}>
+  <Profile userId={userId} />
+</ErrorBoundary>;
+```
+
+`resetKeys` 里 `userId` 变了，边界自动重置重新渲染子组件。这个时候用户切个账号就能恢复，不用刷新页面。判断很简单：练习和理解原理自己写，正式项目直接用这个包，没必要每个项目重写一遍带重试逻辑的类组件。
+
+## React Router 里的 errorElement
+
+路由级还有另一套。React Router 里 loader、action 或者组件渲染抛错，会渲染 `errorElement` 而不是正常的 `element`，错误通过 `useRouteError` 拿。下面的代码是路由配置和错误页：
+
+```jsx
+<Route
+  path="/invoices/:id"
+  loader={loadInvoice}
+  action={updateInvoice}
+  element={<Invoice />}
+  errorElement={<InvoiceError />}
+/>;
+
+function InvoiceError() {
+  const error = useRouteError();
+  return <div>发票加载失败</div>;
 }
 ```
 
-## Remix 中的 ErrorBoundary
+再来看看和组件级边界的差别：`errorElement` 连 loader 里抛的错都能接住，因为数据加载在路由这一层。而组件级的错误边界只管渲染，不管数据请求。两个其实不冲突，路由层兜页面级错误，页面内部再按区域包组件级边界。
 
-在 Remix 中使用 ErrorBoundary 更简单，只需要实现实现 ErrorBoundary 然后 export 就可以了，并且还可以使用`useRouterError`Hook 可以获取错误堆栈
+## Remix 里导出 ErrorBoundary
 
-```JavaScript
-import {
-  isRouteErrorResponse,
-  useRouteError,
-} from "@remix-run/react";
+Remix 的写法更省事，在路由文件里实现一个 `ErrorBoundary` 并 export 出去就行，框架会自动用它。再来看看它怎么区分错误类型：
+
+```jsx
+import { isRouteErrorResponse, useRouteError } from "@remix-run/react";
 
 export function ErrorBoundary() {
   const error = useRouteError();
@@ -96,337 +114,48 @@ export function ErrorBoundary() {
     return (
       <div>
         <h1>
-          {error.status} {error.statusText}        </h1>
+          {error.status} {error.statusText}
+        </h1>
         <p>{error.data}</p>
       </div>
     );
-  } else if (error instanceof Error) {
-    return (
-      <div>
-        <h1>Error</h1>
-        <p>{error.message}</p>
-        <p>The stack trace is:</p>
-        <pre>{error.stack}</pre>
-      </div>
-    );
-  } else {
-    return <h1>Unknown Error</h1>;
   }
+  return <h1>出错了</h1>;
 }
 ```
 
-## ErrorBoundary 的作用场景
+`isRouteErrorResponse` 分出来的是路由主动抛的响应，比如 404、403，这类要按状态码给提示；剩下的才是真崩溃，显示错误信息并上报。这个时候如果把两类混在一起处理，用户看到 404 页面上写着堆栈信息，就很离谱。
 
-在以下场景，ErrorBoundary 是无法捕获的
+## 哪些错误抓不到
 
--   组件外的错误
--   异步代码的错误
--   事件函数的错误
--   ErrorBoundary 自身抛出的错误
+错误边界能抓的范围其实很窄：渲染期间、生命周期里同步抛的错，还有 `useEffect` 和它的 cleanup 里同步抛的错。下面的代码里，前两个能抓，后两个抓不到：
 
-因此，能被 ErrorBoundary 捕获的错误只有
-
--   发生在生命周期，并且是同步的情况下的错误
--   发生在 useEffect 或者 cleanup 内的同步错误
-
-```JSX
-const {
-  createContext,
-  Component,
-  isValidElement,
-  createElement,
-  useContext,
-  useState,
-  useMemo,
-  forwardRef,
-  useEffect
-} = React;
-
-const { createRoot } = ReactDOM;
-
-function Fallback({ error }) {
-  return (
-    <div role="alert" className="errorBoundaryWrapper">
-      <p>Something went wrong</p>
-      <pre style={{ color: "red" }}>{error.message}</pre>
-    </div>
-  );
+```jsx
+function Bad() {
+  // 能抓：渲染时同步抛错
+  throw new Error("render error");
 }
 
-const UseEffectErrorExample = () => {
+function AlsoBad() {
   useEffect(() => {
-    throw new Error(`
- const UseEffectErrorExample = () => {
-  useEffect(()=>{
-    throw new Error("")
-  },[])
-  return <div>UseEffectErrorExample</div>;
-  `);
+    throw new Error("effect error"); // 能抓
   }, []);
-  return <div>UseEffectErrorExample</div>;
-};
+  return <div />;
+}
 
-const UseEffectCleanUpErrorExample = () => {
-  useEffect(() => {
-    return () => {
-      throw new Error(`
-  useEffect(()=>{
-    return ()=>{
-    throw new Error("")
-    }
-  },[])
-  `);
-    };
-  }, []);
-  return (
-    <div className="wrapper">
-      UseEffectCleanUpErrorExample
-      <pre>
-        {`  useEffect(()=>{
-    return ()=>{
-      throw new Error("")
-    }
-  },[])
-`}
-      </pre>
-    </div>
-  );
-};
-
-const AsyncUseEffectErrorExample = () => {
+function NotCaught() {
   useEffect(() => {
     setTimeout(() => {
-      throw new Error("Async useEffect Error");
-    });
+      throw new Error("async error"); // 抓不到，已经脱离渲染流程
+    }, 1000);
   }, []);
-  return (
-    <div className="wrapper">
-      AsyncUseEffectErrorExample
-      <pre>
-        {` useEffect(() => {
-    setTimeout(() => {
-      throw new Error("Async useEffect Error");
-    });
-  }, []);`}
-      </pre>
-    </div>
-  );
-};
-
-const EventErrorExample = () => {
-  return (
-    <div className="wrapper">
-      EventErrorExample
-      <button onClick={() => throw new Error("Event Error")}>
-        click here to throw a Error
-      </button>
-      <pre>
-        {`<div>
-  EventErrorExample
-  <button onClick={() => throw new Error("Event Error")}>click here to throw a Error</button>
-</div>`}
-      </pre>
-    </div>
-  );
-};
-
-const App = () => {
-  const [hide, setHide] = useState(false);
-  return (
-    <>
-      <ErrorBoundary FallbackComponent={Fallback}>
-        <UseEffectErrorExample />
-      </ErrorBoundary>
-      <div
-        style={{
-          border: "1px solid black",
-          paddingBlock: "10px"
-        }}
-      >
-        <ErrorBoundary FallbackComponent={Fallback}>
-          {!hide && <UseEffectCleanUpErrorExample />}
-          <button
-            onClick={() => {
-              setHide(true);
-            }}
-          >
-            click here to unmount
-          </button>
-        </ErrorBoundary>
-      </div>
-
-      <ErrorBoundary FallbackComponent={Fallback}>
-        <AsyncUseEffectErrorExample />
-      </ErrorBoundary>
-
-      <ErrorBoundary FallbackComponent={Fallback}>
-        <EventErrorExample />
-      </ErrorBoundary>
-
-      <div className="wrapper">
-        该例子给ErrorBoundary加了一个参数selfThrowError,当它设置为true时，ErrorBoundary渲染时会自身抛出一个错误，这会导致UI无法正常渲染，代表ErrorBoundary是无法捕获自身错误的
-        <pre>{`<ErrorBoundary FallbackComponent={Fallback} selfThrowError={true}>
-    <UseEffectErrorExample />
-</ErrorBoundary>`}</pre>
-      </div>
-      <div className="wrapper">
-        如果错误发生在ErrorBoundary的作用域外，同时也是无法捕获的
-        <pre>{`
-throw new Error("this is a Error")
-const App = () => {
-  return (
-    <>
-      <ErrorBoundary FallbackComponent={Fallback}>
-        <UseEffectErrorExample />
-      </ErrorBoundary>
-    <>
-    )
-}`}</pre>
-      </div>
-    </>
-  );
-};
-
-const root = createRoot(document.getElementById("root"));
-
-root.render(<App />);
-
-// -------------------------------------
-const ErrorBoundaryContext = createContext(null);
-
-const initialState = {
-  didCatch: false,
-  error: null
-};
-class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.resetErrorBoundary = this.resetErrorBoundary.bind(this);
-    this.state = initialState;
-  }
-  static getDerivedStateFromError(error) {
-    return {
-      didCatch: true,
-      error
-    };
-  }
-  resetErrorBoundary() {
-    const { error } = this.state;
-    if (error !== null) {
-      var _this$props$onReset, _this$props;
-      for (
-        var _len = arguments.length, args = new Array(_len), _key = 0;
-        _key < _len;
-        _key++
-      ) {
-        args[_key] = arguments[_key];
-      }
-      (_this$props$onReset = (_this$props = this.props).onReset) === null ||
-      _this$props$onReset === void 0
-        ? void 0
-        : _this$props$onReset.call(_this$props, {
-            args,
-            reason: "imperative-api"
-          });
-      this.setState(initialState);
-    }
-  }
-  componentDidCatch(error, info) {
-    var _this$props$onError, _this$props2;
-    (_this$props$onError = (_this$props2 = this.props).onError) === null ||
-    _this$props$onError === void 0
-      ? void 0
-      : _this$props$onError.call(_this$props2, error, info);
-  }
-  componentDidUpdate(prevProps, prevState) {
-    const { didCatch } = this.state;
-    const { resetKeys } = this.props;
-
-    // There's an edge case where if the thing that triggered the error happens to *also* be in the resetKeys array,
-    // we'd end up resetting the error boundary immediately.
-    // This would likely trigger a second error to be thrown.
-    // So we make sure that we don't check the resetKeys on the first call of cDU after the error is set.
-
-    if (
-      didCatch &&
-      prevState.error !== null &&
-      hasArrayChanged(prevProps.resetKeys, resetKeys)
-    ) {
-      var _this$props$onReset2, _this$props3;
-      (_this$props$onReset2 = (_this$props3 = this.props).onReset) === null ||
-      _this$props$onReset2 === void 0
-        ? void 0
-        : _this$props$onReset2.call(_this$props3, {
-            next: resetKeys,
-            prev: prevProps.resetKeys,
-            reason: "keys"
-          });
-      this.setState(initialState);
-    }
-  }
-  render() {
-    const {
-      children,
-      fallbackRender,
-      FallbackComponent,
-      fallback,
-      selfThrowError
-    } = this.props;
-    if (selfThrowError) {
-      throw new Error("ErrorBoundary自身抛出错误");
-    }
-    const { didCatch, error } = this.state;
-    console.warn("捕获到错误：", error);
-    let childToRender = children;
-    if (didCatch) {
-      const props = {
-        error,
-        resetErrorBoundary: this.resetErrorBoundary
-      };
-      if (isValidElement(fallback)) {
-        childToRender = fallback;
-      } else if (typeof fallbackRender === "function") {
-        childToRender = fallbackRender(props);
-      } else if (FallbackComponent) {
-        childToRender = createElement(FallbackComponent, props);
-      } else {
-        throw error;
-      }
-    }
-    return createElement(
-      ErrorBoundaryContext.Provider,
-      {
-        value: {
-          didCatch,
-          error,
-          resetErrorBoundary: this.resetErrorBoundary
-        }
-      },
-      childToRender
-    );
-  }
+  // 抓不到：事件处理函数里的错
+  return <button onClick={() => { throw new Error("event error"); }}>点</button>;
 }
-
-function hasArrayChanged() {
-  let a =
-    arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : [];
-  let b =
-    arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : [];
-  return (
-    a.length !== b.length || a.some((item, index) => !Object.is(item, b[index]))
-  );
-}
-
-function assertErrorBoundaryContext(value) {
-  if (
-    value == null ||
-    typeof value.didCatch !== "boolean" ||
-    typeof value.resetErrorBoundary !== "function"
-  ) {
-    throw new Error("ErrorBoundaryContext not found");
-  }
-  return true;
-}
-
-// -------------------------------------
 ```
+
+可以看出规律：只要错误是异步的，或者发生在事件回调里，错误边界就看不见。边界自身渲染 fallback 时抛的错同样抓不到，只会往上一层边界冒，没有上一层就还是白屏。
+
+所以事件和异步代码里的错，老老实实用 `try/catch` 或者 Promise 的 `catch` 处理，处理完该提示提示、该上报上报。指望错误边界一网打尽，最后漏掉的全是这类。
+
+最后一个坑是恢复。手写的边界一旦 `hasError` 变成 `true`，不重置就永远显示 fallback，子组件修好了也回不来。要么给边界加 `key` 靠外部强制重挂，要么用带 `resetErrorBoundary` 的现成包，这个细节上线前就得想好。

@@ -1,384 +1,198 @@
 ---
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
-title: "swr"
+title: "SWR"
 slug: swr
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "使用 SWR，组件将会不断地、自动获得最新数据流。 UI 也会一直保持快速响应。"
+description: "useEffect 里手写请求，loading、缓存、重复请求、切回来刷新全要自己管。SWR 用 key 做缓存标识，先给旧数据再后台重新验证。讲清条件请求、mutate 和乐观更新的用法与坑。"
 ---
 
-使用 SWR，组件将会**不断地**、**自动**获得最新数据流。 UI 也会一直保持**快速响应**。
+在 useEffect 里手写数据请求，写多了会发现问题一堆：两个组件请求同一个接口发了两次，切到别的页面再回来数据是旧的，请求回来之前页面只能转圈，改完数据还得手动通知其他组件刷新。SWR 把这些收进一个 hook：给请求一个 key 做缓存标识，组件先拿到缓存里的旧数据渲染，同时后台发请求重新验证，新数据回来再更新界面。这就是它名字 stale-while-revalidate 的意思，先用过期的，再验证。
 
-"SWR" 这个名字来自于 `stale-while-revalidate`：一种由 [HTTP RFC 5861](https://tools.ietf.org/html/rfc5861) 推广的 HTTP 缓存失效策略。这种策略首先从缓存中返回数据（过期的），同时发送 fetch 请求（重新验证），最后得到最新数据。
+## useSWR 基本用法
 
-## useSWR
+下面的代码是最基本的用法，fetcher 是一个返回 Promise 的函数，接受 key 并返回数据：
 
-这是 SWR 的基本 API。这里的 `fetcher` 是一个异步函数，它 **接受** SWR 的 **`key`** 并返回数据。
+```js
+import useSWR from "swr";
 
-```JavaScript
-const { data, error, isLoading, isValidating, mutate } = useSWR(key, fetcher, options)
-```
-
-### 参数
-
--   `key`: 请求的唯一 key string（或者是 function / array / null）
--   `fetcher`:（*可选*）一个请求数据的 Promise 返回函数
--   `options`:（*可选*）该 SWR hook 的选项对象
-
-### 返回值
-
--   `data`: 通过 `fetcher` 用给定的 key 获取的数据（如未完全加载，返回 undefined）
--   `error`: `fetcher` 抛出的错误（或者是 undefined）
--   `isLoading`: 是否有一个正在进行中的请求且当前没有"已加载的数据"。预设数据及之前的数据不会被视为"已加载的数据"
--   `isValidating`: 是否有请求或重新验证加载
--   `mutate(data?, options?)`: 更改缓存数据的函数
-
-## features
-
-### 数据请求
-
-```TypeScript
-import fetch from 'unfetch'
-
-const fetcher = url => fetch(url).then(r => r.json())
-
-function App () {
-  const { data, error } = useSWR('/api/data', fetcher)
-  // …
-}
-```
-
-### 自动重新请求
-
-你可以通过设置 [refreshInterval](https://swr.vercel.app/zh-CN/docs/api) 值来启用它：
-
-```TypeScript
-useSWR('/api/todos', fetcher, { refreshInterval: 1000 })
-```
-
-### 有条件的请求
-
-#### 按需请求
-
-使用 `null` 或传一个函数作为 `key` 来有条件地请求数据。如果函数抛出错误或返回 falsy 值，SWR 将不会启动请求。
-
-```TypeScript
-// 有条件的请求
-const { data } = useSWR(shouldFetch ? '/api/data' : null, fetcher)
-
-// …或返回一个 falsy 值
-const { data } = useSWR(() => shouldFetch ? '/api/data' : null, fetcher)
-
-// … 或在 user.id 未定义时抛出错误
-const { data } = useSWR(() => '/api/data?uid=' + user.id, fetcher)
-```
-
-#### 依赖请求
-
-SWR 还允许请求依赖于其他数据的数据。当需要一段动态数据才能进行下一次数据请求时，它可以确保最大程度的并行性（avoiding waterfalls）以及串行请求。
-
-```TypeScript
-function MyProjects () {
-  const { data: user } = useSWR('/api/user')
-  const { data: projects } = useSWR(() => '/api/projects?uid=' + user.id)
-  // 传递函数时，SWR 会用返回值作为 `key`。
-  // 如果函数抛出错误或返回 falsy 值，SWR 会知道某些依赖还没准备好。
-  // 这种情况下，当 `user`未加载时，`user.id` 抛出错误
-
-  if (!projects) return 'loading…'
-  return 'You have ' + projects.length + ' projects'
-}
-```
-
-### key 传入多个参数
-
-在某些场景中，向 `fetcher` 函数传递多个参数（可以是任何值或对象）非常有用。例如授权请求：
-
-```TypeScript
-useSWR('/api/user', url => fetchWithToken(url, token))
-```
-
-这是 **错误的**。 因为数据的标识符（也是缓存 key）是 `'/api/user'`，所以即使 `token` 变了，SWR 仍然会使用相同的 key 并返回错误的数据。
-
-相反，你可以使用一个 **数组** 作为参数 `key`，它包含 `fetcher` 的多个参数：
-
-```TypeScript
-const { data: user } = useSWR(['/api/user', token], ([url, token]) => fetchWithToken(url, token))
-```
-
-`fetcher` 函数会按原样接受 `key` 参数，并且缓存 `key` 也将与整个 `key` 参数相关联。在上面的例子中，`url` 和 `token` 都与缓存 `key` 相关联。
-
-### Mutation & **Revalidation**
-
-#### mutate
-
-在 SWR 中，数据通常通过钩子（如 `useSWR`）与缓存同步，但有时你可能想要在不重新获取数据的情况下，直接修改缓存中的值。这在某些场景下很有用，例如当用户执行某些操作后，你知道数据会以特定方式更改时。使用 `mutate` 可以让你即时更新 UI，然后在后台重新验证数据。
-
-有两种方法可以使用 mutate API 来改变数据：可以改变任何键的全局 mutate API、只能改变相应 SWR 钩子数据的绑定 mutate API。
-
-##### Global mutate
-
-获取全局 mutator 的推荐方法是使用 useSWRConfig 钩子：
-
-```JavaScript
-import { useSWRConfig } from "swr"
+const fetcher = (url) => fetch(url).then((r) => r.json());
 
 function App() {
-  const { mutate } = useSWRConfig()
-  mutate(key, data, options)
+  const { data, error, isLoading, isValidating, mutate } = useSWR(
+    "/api/data",
+    fetcher
+  );
+  // ...
 }
 ```
 
-还可以在全局范围内导入它：
+返回值里 data 是请求结果，没加载完是 undefined；error 是 fetcher 抛出的错误；isLoading 表示正在请求且还没有任何已加载数据，首次加载时为 true；isValidating 表示有请求或重新验证在进行，包括后台刷新。两者的区别在体验上很关键：isLoading 时显示骨架屏，isValidating 时数据已经在页面上了，只需要一个小小的刷新指示，别把整个列表闪成 loading。
 
-```JavaScript
-import { mutate } from "swr"
+相同 key 的请求会自动去重，十个组件同时用 `/api/data` 也只发一次。窗口重新聚焦、网络恢复时默认会重新验证，所以切回来数据自动是新的。需要轮询的话加 refreshInterval，比如每秒刷一次：
 
-function App() {
-  mutate(key, data, options)
+```js
+useSWR("/api/todos", fetcher, { refreshInterval: 1000 });
+```
+
+但是轮询间隔别乱设，1000ms 对大多数接口太密，服务端压力和电量都吃不消。真需要实时性先想清楚是秒级还是分钟级，能用聚焦刷新解决的就别轮询。
+
+## 条件请求和依赖请求
+
+参数还没准备好就发请求，轻则 400，重则拿错数据。SWR 的做法是 key 传 null 就不发请求：
+
+```js
+// shouldFetch 为 false 时不请求
+const { data } = useSWR(shouldFetch ? "/api/data" : null, fetcher);
+
+// key 也可以是函数，返回 falsy 或抛错都不请求
+const { data } = useSWR(() => (shouldFetch ? "/api/data" : null), fetcher);
+```
+
+依赖请求是这个机制的延伸：先请求 user，拿到 id 再请求 projects。下面的代码里 user 没回来时 `user.id` 抛错，SWR 就知道依赖还没准备好，先不发第二个请求：
+
+```js
+function MyProjects() {
+  const { data: user } = useSWR("/api/user");
+  const { data: projects } = useSWR(() => "/api/projects?uid=" + user.id);
+
+  if (!projects) return "loading...";
+  return "You have " + projects.length + " projects";
 }
 ```
 
-如果没有使用相同键的挂载的 SWR 钩子，调用全局 mutator 仅用键参数不会有任何效果。因为如果没有任何组件使用该键来获取数据，更新缓存和重新验证可能是没有意义的。
+可以看出串行请求不用手写状态机，key 函数抛错就是暂停信号。要注意的是这个抛错是被 SWR 内部捕获的，别在 key 函数里写有副作用的代码，抛错之前执行的东西照样会执行。
 
-##### Bound mutate
+## key 要包含所有参数
 
-Bound mutate 是使用数据对当前 key 进行改变的捷径。该 key 与传递给 useSWR 的 key 绑定，并接收 data 作为第一个参数。在功能上等同于上一节中的全局 mutate 函数，但不需要参数 key：
+key 不只是请求地址，它是缓存的唯一标识。下面的写法是错的：
 
-```JavaScript
-import useSWR from 'swr'
+```js
+// 错误：token 变了，key 还是 '/api/user'，缓存返回旧 token 的数据
+useSWR("/api/user", (url) => fetchWithToken(url, token));
+```
 
-function Profile () {
-  const { data, mutate } = useSWR('/api/user', fetcher)
-  // 为了高亮写成这样
+token 变了但 key 没变，SWR 认为还是同一份数据，直接给缓存。正确做法是把参数放进数组 key，fetcher 按原样收到整个数组：
+
+```js
+const { data: user } = useSWR(["/api/user", token], ([url, token]) =>
+  fetchWithToken(url, token)
+);
+```
+
+判断标准其实就一条：影响返回结果的输入，全都要进 key。分页参数、筛选条件、语言、token，漏一个就是串数据，而且这种 bug 只在参数变化时出现，特别难查。
+
+## mutate：改缓存
+
+数据改完之后缓存怎么更新，有两个入口。bound mutate 是 useSWR 返回的，只改当前 key，不用传 key；global mutate 从 useSWRConfig 拿或者直接 import，能改任意 key，适合在别的组件里更新数据。
+
+下面的代码是 bound mutate 的典型用法：先请求服务端更新，再把本地缓存改成新值并触发重新验证：
+
+```jsx
+import useSWR from "swr";
+
+function Profile() {
+  const { data, mutate } = useSWR("/api/user", fetcher);
+
   const handleClick = async () => {
-        const newName = data.name.toUpperCase()
-        // 向API发送请求以更新数据
-        await requestUpdateUsername(newName)
-        // 立即更新本地数据并重新验证（重新请求）
-        // 注意：使用 useSWR 的 mutate 时不需要键，因为它是预绑定的
-        mutate({ …data, name: newName })
-  }
+    const newName = data.name.toUpperCase();
+    await requestUpdateUsername(newName);
+    mutate({ ...data, name: newName });
+  };
+
   return (
     <div>
       <h1>My name is {data.name}.</h1>
       <button onClick={handleClick}>Uppercase my name!</button>
     </div>
-  )
+  );
 }
 ```
 
-##### 重新请求
+mutate 不带数据调用时只做重新验证。注销场景就是这样：cookie 清掉之后 `mutate("/api/user")`，所有用这个 key 的组件重新请求，拿到未登录状态。
 
-当您调用 `mutate(key)`（或用绑定的 mutate API 调用 `mutate()`）而不带任何数据时，它将触发重新验证（将数据标记为过期并触发重新获取）资源。此示例演示了如何在用户点击"注销"按钮时自动重新获取登录信息（例如，在`<Profile/>`内）：
+有个坑要注意：如果没有任何已挂载的组件在用这个 key，global mutate 只传 key 调用不会有任何效果，因为没人订阅这份数据，更新缓存没有意义。想预热缓存得传数据进去，或者确认组件已经挂载。
 
-```JavaScript
-import useSWR, { useSWRConfig } from 'swr'
+## useSWRMutation：手动触发的写操作
 
-function App () {
-  const { mutate } = useSWRConfig()
+useSWR 是自动触发的读请求，POST、PUT 这类写操作不该自动发，这个时候用 useSWRMutation，它只在调用 trigger 时才执行：
 
-  return (
-    <div>
-      <Profile />
-      <button onClick={() => {
-        // set the cookie as expired
-        document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+```jsx
+import useSWRMutation from "swr/mutation";
 
-        // tell all SWRs with this key to revalidate
-        mutate('/api/user')
-      }}>
-        Logout
-      </button>
-    </div>
-  )
-}
-```
-
-##### 参数
-
--   `key`: 和`useSWR`的`key`相同, 但函数的行为类似于[过滤函数](https://swr.vercel.app/docs/mutation#mutate-multiple-items)
--   `data`: 更新客户端缓存的数据，或用于远程数据更改的异步函数
--   `options`: 可选对象
-
-##### 返回值
-
-`mutate`返回数据参数已解析的结果。传递给 `mutate`的函数将返回更新后的数据，用于更新相应的缓存值。如果在执行函数时出现错误，则会抛出错误，以便进行适当处理。
-
-```JavaScript
-try {
-  const user = await mutate('/api/user', updateUser(newUser))
-} catch (error) {
-  // Handle an error while updating the user here
-}
-```
-
-#### `useSWRMutation`
-
-SWR 还提供了 `useSWRMutation` 作为一个远程数据更改的 hook。远程数据更改只能手动触发，而不像 `useSWR` 那样会自动触发。
-
-此外，该 hook 不会与其他 `useSWRMutation`hook 共享状态。
-
-```JavaScript
-import useSWRMutation from 'swr/mutation'
-
-// Fetcher implementation.
-// The extra argument will be passed via the `arg` property of the 2nd parameter.
-// In the example below, `arg` will be `'my_token'`
-async function updateUser(url, { arg }: { arg: string }) {
-  await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${arg}`
-    }
-  })
-}
-
-function Profile() {
-  // A useSWR + mutate like API, but it will not start the request automatically.
-  const { trigger } = useSWRMutation('/api/user', updateUser, options)
-
-  return <button onClick={() => {
-    // Trigger `updateUser` with a specific argument.
-    trigger('my_token')
-  }}>Update User</button>
-}
-```
-
-##### 参数
-
--   `key`: 与`[mutate](https://swr.vercel.app/docs/mutation#mutate)`相同`key`
--   `fetcher(key, { arg })`：用于远程数据更改的异步函数
--   `options`：可选对象
-
-##### 返回值
-
--   `data`: 从 `fetcher`返回的给定键的数据
--   `error`: 由 `fetcher`引发的错误（或未定义的错误）
--   `trigger(arg, options)`: 触发远程数据更改的函数
--   `reset`: 重置状态（`data`, `error`, `isMutating`）的函数
--   `isMutating`: 如果正在发生远程数据更改
-
-##### 例子
-
-```JavaScript
-import useSWRMutation from 'swr/mutation'
-
-async function sendRequest(url, { arg }: { arg: { username: string }}) {
+async function sendRequest(url, { arg }) {
   return fetch(url, {
-    method: 'POST',
-    body: JSON.stringify(arg)
-  }).then(res => res.json())
+    method: "POST",
+    body: JSON.stringify(arg),
+  }).then((res) => res.json());
 }
 
 function App() {
-  const { trigger, isMutating } = useSWRMutation('/api/user', sendRequest, /* options */)
+  const { trigger, isMutating } = useSWRMutation("/api/user", sendRequest);
 
   return (
     <button
       disabled={isMutating}
       onClick={async () => {
         try {
-          const result = await trigger({ username: 'johndoe' }, /* options */)
+          const result = await trigger({ username: "johndoe" });
         } catch (e) {
-          // error handling
+          // 错误处理
         }
       }}
     >
       Create User
     </button>
-  )
+  );
 }
 ```
 
-`mutate`和 `useSWRMutation`都是 SWR 库中用于更改远程数据及相关缓存的 API。它们的主要区别在于使用方式和触发时机。`mutate` 是一个全局 API，可以更改任何 key 的数据，而 `useSWRMutation`是一个钩子，只能更改对应 SWR hook 的数据。此外，`mutate`主要用于重新获取资源（例如 GET 请求）或更新其本地值，而不是实际触发对数据库或服务器上的值进行更新。而 `useSWRMutation`的概念与能够更新远程数据（例如 POST 和 PUT 请求）有关。
+mutate 和 useSWRMutation 的分工：mutate 管缓存，重新验证或者直接改本地值；useSWRMutation 管远程写操作，手动触发、带参数、有 isMutating 状态。两者经常配合，trigger 成功后 mutate 相关 key 刷新列表。isMutating 记得绑到按钮 disabled 上，不然用户连点两次发两个 POST。
 
-### 乐观更新
+## 乐观更新和错误回滚
 
-在许多情况下，对数据应用本地改变是使改变感觉更快的好方法，因为无需等待远程数据源。使用 `optimisticData` 选项，你可以手动更新你的本地数据，同时等待远程数据更改的完成。搭配 `rollbackOnError` 使用，你还可以控制何时回滚数据。
+等请求回来再更新界面，点赞、改名这种操作会感觉慢半拍。乐观更新是先把本地数据改成预期结果，请求在后台发，失败了再回滚。下面的代码用 mutate 的 optimisticData 选项：
 
-```JavaScript
-import useSWR, { useSWRConfig } from 'swr'
-
-function Profile () {
-  const { mutate } = useSWRConfig()
-  const { data } = useSWR('/api/user', fetcher)
-  const clickHandle = async () => {
-        const newName = data.name.toUpperCase()
-        const user = { …data, name: newName }
-        const options = {
-          optimisticData: user,
-          rollbackOnError(error) {
-            // 如果是超时中止错误，不要回滚
-            return error.name !== 'AbortError'
-          },
-        }
-
-        // 立即更新本地数据
-        // 发送请求以更新数据
-        // 触发重新验证（重新获取）以确保我们的本地数据是正确的
-        mutate('/api/user', updateFn(user), options);
-   }
-  return (
-    <div>
-      <h1>My name is {data.name}.</h1>
-      <button onClick={clickHandle}>Uppercase my name!</button>
-    </div>
-  )
-}
+```js
+const clickHandle = async () => {
+  const newName = data.name.toUpperCase();
+  const user = { ...data, name: newName };
+  const options = {
+    optimisticData: user,
+    rollbackOnError(error) {
+      // 超时中止不算失败，不回滚
+      return error.name !== "AbortError";
+    },
+  };
+  mutate("/api/user", updateFn(user), options);
+};
 ```
 
-也可以使用 useSWRMutation 和 trigger 创建相同的功能：
+rollbackOnError 可以传布尔值，也可以传函数按错误类型决定。超时这类情况请求可能已经到服务端了，回滚反而把正确状态盖掉，所以上面把 AbortError 排除。useSWRMutation 的 trigger 也支持同样的选项，optimisticData 还能传函数拿到当前数据再算新值。
 
-```TypeScript
-import useSWRMutation from 'swr/mutation'
+边界在于乐观更新只适合结果可预测的操作：改名、点赞、切换开关。结果依赖服务端计算的，比如提交订单拿到订单号，乐观地编一个假数据只会闪一下再变，反而更怪，这种就老实等响应加 loading 状态。
 
-function Profile () {
-  const { trigger } = useSWRMutation('/api/user', updateUserName)
-  const clickHandle = async () => {
-        const newName = data.name.toUpperCase()
+## 错误重试
 
-        trigger(newName, {
-          optimisticData: user => ({ …user, name: newName }),
-          rollbackOnError: true
-        })
-      }
-  return (
-    <div>
-      <h1>My name is {data.name}.</h1>
-      <button onClick={clickHandle}>Uppercase my name!</button>
-    </div>
-  )
-}
-```
+请求失败 SWR 默认用指数退避重试，间隔越来越长，不会把服务端打爆。但是 404 这种错误重试多少次都是 404，这个时候用 onErrorRetry 自定义：
 
-### 错误回滚
-
-当设置了 `optimisticData`时，有可能在乐观数据展示给用户后，远程数据更改却失败了。在这种情况下，可以利用 `rollbackOnError`将本地缓存还原到之前的状态，以确保用户看到的是正确的数据。
-
-### 错误重试
-
-在出现错误时 SWR 使用[指数退避算法](https://en.wikipedia.org/wiki/Exponential_backoff)重发请求。该算法允许应用从错误中快速恢复，而不会浪费资源频繁地重试。
-
-还可以通过 onErrorRetry `onErrorRetry(err, key, config, revalidate, revalidateOps)` 选项覆盖该行为：
-
-```TypeScript
-useSWR('/api/user', fetcher, {
+```js
+useSWR("/api/user", fetcher, {
   onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
-    // 404 时不重试。
-    if (error.status === 404) return
-
-    // 特定的 key 时不重试。
-    if (key === '/api/user') return
-
-    // 最多重试 10 次。
-    if (retryCount >= 10) return
-
-    // 5秒后重试。
-    setTimeout(() => revalidate({ retryCount: retryCount }), 5000)
-  }
-})
+    if (error.status === 404) return; // 404 不重试
+    if (retryCount >= 10) return; // 最多重试 10 次
+    setTimeout(() => revalidate({ retryCount }), 5000); // 5 秒后重试
+  },
+});
 ```
+
+重试上限一定要设，无限重试在服务端挂掉时就是自己给自己做压力测试，移动端还费电。
+
+## 和 ahooks useRequest 比
+
+SWR 和 ahooks 的 useRequest 都能管请求，取向不同。SWR 围绕 key 缓存和重新验证，API 精简，多个组件共享同一份数据、切页面回来自动刷新是它的强项。useRequest 是更完整的请求管理，手动触发、防抖节流、轮询、loading delay 都内置，配置项多得多。数据以读为主、跨组件共享多的选 SWR；请求以表单提交、搜索防抖这类交互为主的选 useRequest。其实两者可以共存，读用 SWR，写和复杂交互用 useRequest，别在同一个接口上混用两套缓存就行。
+
+最后说适用边界：SWR 管的是服务端状态的缓存和同步，它不是状态管理库。弹窗开关、选中项、表单草稿这类纯客户端状态放 useState 或 store，塞进 SWR 的 key 里只会把缓存搅乱。反过来，把接口数据手动塞进 Redux 再自己同步失效，也是绕远路，这正是 SWR 替掉的那部分工作。

@@ -4,104 +4,75 @@ pubDatetime: 2026-04-12T13:27:39Z
 title: "useSyncExternalStore"
 slug: react-usesyncexternalstore
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "useSyncExternalStore 是一个让你订阅外部 store 的 React Hook。"
+description: "状态不在 React 里、存在外部 store 时怎么订阅才不撕裂。useSyncExternalStore 的 subscribe 和 getSnapshot 分别管什么。"
 ---
 
-`useSyncExternalStore` 是一个让你订阅外部 store 的 React Hook。
+有些状态不在 React 里。比如一个独立文件里维护的分数、浏览器自己的 online 状态、或者状态管理库内部的 store。React 组件要跟着它变，最先想到的写法是 useState 加 useEffect 订阅：
 
-被订阅的这个外部 store 实际上是基于发布订阅模式创建的一个可更新状态的一个类或者一个单独的文件。
+```jsx
+function ScoreDisplay() {
+  const [score, setScore] = useState(getScoreSnapshot());
+  useEffect(() => {
+    const unsubscribe = subscribeToScore(() => {
+      setScore(getScoreSnapshot());
+    });
+    return unsubscribe;
+  }, []);
+  return <p>Score: {score}</p>;
+}
+```
 
-s
+平时能跑。但是并发渲染下有个问题：一次渲染被打断、稍后恢复，期间外部 store 又变了，同一棵树里前半部分读到旧值、后半部分读到新值，画面上两个组件显示的分数对不上，这叫 tearing（撕裂）。useEffect 订阅解决不了，因为问题出在渲染过程中读值不一致。
 
-## **Reference**
+useSyncExternalStore 就是为这个场景准备的：订阅外部 store，并且保证一次渲染里读到的快照一致。状态管理库内部基本都靠它触发更新，实际用到的状态片段变了才重渲染。
 
-**`useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot?)`**
+## 两个必填参数
 
-它返回 store 中数据的快照。你需要传两个函数作为参数：
+下面的代码是一个最小的外部 store，加上订阅它的组件：
 
-1. `subscribe` 函数应当订阅该 store 并返回一个取消订阅的函数。
-2. `getSnapshot` 函数应当从该 store 读取数据的快照。
-
-### **参数**
-
--   `subscribe`：一个函数，接收一个单独的 `callback` 参数并把它订阅到 store 上。当 store 发生改变，它应当调用被提供的 `callback`。这会导致组件重新渲染。`subscribe` 函数会返回清除订阅的函数。
--   `getSnapshot`：一个函数，返回组件需要的 store 中的数据快照。在 store 不变的情况下，重复调用 `getSnapshot` 必须返回同一个值。如果 store 改变，并且返回值也不同了（用 `[Object.is](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Object/is)` 比较），React 就会重新渲染组件。
--   **可选** `getServerSnapshot`：一个函数，返回 store 中数据的初始快照。它只会在服务端渲染时，以及在客户端进行服务端渲染内容的 hydration 时被用到。快照在服务端与客户端之间必须相同，它通常是从服务端序列化并传到客户端的。如果你忽略此参数，在服务端渲染这个组件会抛出一个错误。
--   `getSnapshot` 返回的 store 快照必须是不可变的。如果底层 store 有可变数据，要在数据改变时返回一个新的不可变快照。否则，返回上次缓存的快照。
--   如果在重新渲染时传入一个不同的 `subscribe` 函数，React 会用新传入的 `subscribe` 函数重新订阅该 store。你可以通过在组件外声明 `subscribe` 来避免。
-
-暂时无法在飞书文档外展示此内容
-
-## 总结
-
-在状态管理库中，最核心的问题就是如何触发更新，利用`useSyncExternalStore` 可以在实际所需的状态片段发生更改时触发组件重新渲染来提高性能。
-
-## Example
-
-用AI写了个demo
-
-```JSX
-const { createRoot } = ReactDOM;
-const { useState,useEffect,useSyncExternalStore } = React;
-//--------------------------------
-// externalScore.js (这个文件在 React 组件之外)
+```jsx
+// externalScore.js，React 之外
 let currentScore = 0;
-const listeners = new Set(); // 用来存储订阅者回调
+const listeners = new Set();
 
-// 订阅函数：当分数变化时，通知所有订阅者
 function subscribeToScore(callback) {
   listeners.add(callback);
-  return () => listeners.delete(callback); // 返回取消订阅函数
+  return () => listeners.delete(callback);
 }
 
-// 获取当前分数的快照
 function getScoreSnapshot() {
   return currentScore;
 }
 
-// 模拟外部机制频繁更新分数
 setInterval(() => {
   currentScore = Math.floor(Math.random() * 100);
-  listeners.forEach((listener) => listener()); // 通知所有订阅者分数变了
-  console.log("External score updated to:", currentScore);
-}, 10); // 每秒更新一次
-//----------------------
+  listeners.forEach((listener) => listener());
+}, 1000);
 
-function ScoreDisplayA() {
-  const [score, setScore] = useState(getScoreSnapshot()); // 初始值
-
-  useEffect(() => {
-    // 当外部数据变化时，更新组件状态
-    const unsubscribe = subscribeToScore(() => {
-      setScore(getScoreSnapshot());
-    });
-    return unsubscribe; // 组件卸载时取消订阅
-  }, []);
-
-  console.log("ScoreDisplayA renders with:", score);
-  return <p>Component A Score: {score}</p>;
-}
-
-function ScoreDisplayA_Synced() {
+// 组件里
+function ScoreDisplaySynced() {
   const score = useSyncExternalStore(subscribeToScore, getScoreSnapshot);
-  console.log("ScoreDisplayA_Synced renders with:", score);
-  return <p>Synced Component A Score: {score}</p>;
+  return <p>Score: {score}</p>;
 }
-
-function App() {
-  return (
-    <div>
-      <h1>Live Score</h1>
-      <ScoreDisplayA />
-      <ScoreDisplayA_Synced />
-    </div>
-  );
-}
-
-const root = createRoot(document.getElementById("root"));
-
-root.render(<App />);
 ```
+
+可以看出分工很清楚。subscribe 负责登记 callback，store 变了就调用 callback 通知 React，返回值是取消订阅的函数。getSnapshot 负责读当前值。React 收到通知后重新调用 getSnapshot，用 Object.is 和上次比，不一样才重渲染。
+
+被订阅的外部 store 其实就是发布订阅模式：一个能更新状态的类，或者一个单独文件，核心都是维护一份 listeners。上面这个例子每秒更新一次分数，两个组件并排放在页面上，用 useEffect 的那个在高频更新时更容易看出不一致，useSyncExternalStore 的那个始终和 store 对齐。
+
+## getSnapshot 的坑
+
+这个 hook 最常见的坑在 getSnapshot。它有个硬要求：store 没变的时候，重复调用必须返回同一个值。如果 getSnapshot 每次返回一个新对象，比如 `() => ({ score: currentScore })`，Object.is 每次都不相等，React 会认为数据一直在变，陷入无限重渲染，控制台直接报错。
+
+底层 store 是可变数据的话，数据变了才返回新快照，没变就返回缓存的那个。写法上一般在 store 内部维护快照引用，更新时整体替换。
+
+再来看看 subscribe 的坑。如果 subscribe 写在组件内部，每次渲染都是一个新函数，React 会退订再重新订阅，频率高了就是浪费。把 subscribe 声明在组件外，或者用 useCallback 包住，就没这个问题。上面例子里 subscribeToScore 在模块顶层，天然稳定。
+
+## 服务端渲染要多传一个
+
+第三个参数 getServerSnapshot 只在服务端渲染和 hydration 时用，返回初始快照，服务端和客户端必须一致，通常是服务端序列化后传过来的。忽略这个参数又在服务端渲染这个组件，会直接抛错。
+
+什么时候该用它，什么时候不用？状态本来就在 React 里，用 useState 或 useReducer 就够了，套一层外部 store 是绕远路。状态在 React 之外（浏览器 API、第三方库、自己写的状态管理）才轮到 useSyncExternalStore。判断标准其实就一条：这个值的更新是不是 React 触发的。不是，就用它订阅；是，别碰。

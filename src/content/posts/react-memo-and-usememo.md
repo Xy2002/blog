@@ -4,38 +4,24 @@ pubDatetime: 2025-08-05T07:17:19Z
 title: "memo & useMemo"
 slug: react-memo-and-usememo
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "使用 memo 将组件包装起来，以获得该组件的一个 记忆化 版本。通常情况下，只要该组件的 props 没有改变，这个记忆化版本就不会在其父组件重新渲染时重新渲染。但 React 仍可能会重新渲染它："
+description: "父组件改个地址输入框，没变的子组件也跟着重渲染。memo 跳过子组件渲染，useMemo 缓存值和计算，两个要配合着用才有效。"
 ---
 
-## memo
+父组件有两个输入框，一个改名字，一个改地址。子组件只显示名字，但是改地址的时候它也跟着重新渲染。React 默认就是这样：父组件重渲染，子组件跟着重渲染，不管 props 变没变。
 
-> `memo` 允许你的组件在 props 没有改变的情况下跳过重新渲染。
+子组件渲染便宜的时候无所谓，贵的时候就得想办法跳过。`memo` 和 `useMemo` 是干这个的两个工具，一个管组件，一个管值，其实经常要配合着用。
 
-**`memo(Component, arePropsEqual?)`**
+## memo 跳过子组件重渲染
 
-使用 memo 将组件包装起来，以获得该组件的一个 记忆化 版本。通常情况下，只要该组件的 props 没有改变，这个记忆化版本就不会在其父组件重新渲染时重新渲染。但 React 仍可能会重新渲染它：记忆化是一种性能优化，而非保证。
+`memo(Component, arePropsEqual?)` 把组件包一层，返回一个新组件。props 没变的话，父组件重渲染时它就跳过。下面的代码用 `Math.random()` 当探针，值变了就说明渲染了：
 
-**参数**
+```jsx
+import { memo, useState } from "react";
 
--   `Component`：要进行记忆化的组件。`memo` 不会修改该组件，而是返回一个新的、记忆化的组件。它接受任何有效的 React 组件，包括函数组件和 `forwardRef` 组件。
--   **可选参数** `arePropsEqual`：一个函数，接受两个参数：组件的前一个 props 和新的 props。如果旧的和新的 props 相等，即组件使用新的 props 渲染的输出和表现与旧的 props 完全相同，则它应该返回 `true`。否则返回 `false`。通常情况下，不需要指定此函数。默认情况下，React 将使用 `[Object.is](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Object/is)` 比较每个 prop。
-
-**返回值**
-
-`memo` 返回一个新的 React 组件。它的行为与提供给 `memo` 的组件相同，只是当它的父组件重新渲染时 React 不会总是重新渲染它，除非它的 props 发生了变化。
-
-在 React 中，父组件的重渲染会导致子组件也触发重渲染，因此可以通过某些手段去跳过重渲染，这里讲其中一种，就是 memo。通过 memo 包裹创建的组件只有在其 props 发生变化时才会重新渲染。
-
-这里展示一下之前的例子，观察 Math.random 的值就可以看出组件是否重新渲染:
-
-```JSX
-const { createRoot } = ReactDOM;
-const { memo, useState } = React;
-
-const App = () => {
+function App() {
   const [name, setName] = useState("jack");
   const [address, setAddress] = useState("Route 66");
   return (
@@ -46,61 +32,59 @@ const App = () => {
       <MemoGreeting name={name} />
     </div>
   );
-};
+}
 
-const Greeting = ({ name }) => {
-  return (
-    <p>
-      Hello,{name}(without memo,Math.random: {Math.random()})
-    </p>
-  );
-};
+function Greeting({ name }) {
+  return <p>Hello, {name}（无 memo，{Math.random()}）</p>;
+}
 
-const MemoGreeting = memo(({ name }) => {
-  return (
-    <p>
-      Hello,{name}(with memo,Math.random: {Math.random()})
-    </p>
-  );
+const MemoGreeting = memo(function MemoGreeting({ name }) {
+  return <p>Hello, {name}（有 memo，{Math.random()}）</p>;
 });
-const root = createRoot(document.getElementById("root"));
-
-root.render(<App />);
 ```
 
-运行该例子，可以发现：当 name 被改变的时候，两个 Greeting 组件都被更新了；但当 address 被改变的时候，只有没有 memo 的 Greeting 被更新了。很直观的体现出了 memo 包裹组件的作用。
+改名字时两个都更新，改地址时只有没包 `memo` 的那个随机数在变。可以看出 `memo` 只认 props，`address` 跟 `MemoGreeting` 没关系，就不陪跑了。
 
-## useMemo
+比较方式默认用 `Object.is` 逐个比每个 prop。第二个参数 `arePropsEqual(prevProps, nextProps)` 可以自己写，返回 `true` 表示相等、跳过渲染。但是这个函数里做深比较要小心，比较本身的开销可能比渲染还贵，漏比一个字段还会让界面停在旧值上。通常不需要写，默认的浅比较够用。
 
-> `useMemo` 是一个 React Hook，它在每次重新渲染的时候能够缓存计算的结果。
+## useMemo 缓存贵计算
 
-**参数**
+`useMemo(calculateValue, dependencies)` 缓存一次计算的结果，依赖没变就直接返回上次的值。假设待办列表有一万条，每次渲染都要按 tab 过滤一遍，这个时候过滤就值得缓存。下面的代码对比两种写法：
 
--   `calculateValue`：要缓存计算值的函数。它应该是一个没有任何参数的纯函数，并且可以返回任意类型。React 将会在首次渲染时调用该函数；在之后的渲染中，如果 `dependencies` 没有发生变化，React 将直接返回相同值。否则，将会再次调用 `calculateValue` 并返回最新结果，然后缓存该结果以便下次重复使用。
--   `dependencies`：所有在 `calculateValue` 函数中使用的响应式变量组成的数组。响应式变量包括 props、state 和所有你直接在组件中定义的变量和函数。React 使用 `Object.is` 将每个依赖项与其之前的值进行浅比较。
-
-**返回值**
-
-在初次渲染时，`useMemo` 返回不带参数调用 `calculateValue` 的结果。
-
-在接下来的渲染中，如果依赖项没有发生改变，它将返回上次缓存的值；否则将再次调用 `calculateValue`，并返回最新结果。
-
-### 为什么要使用 useMemo？
-
-使用 useMemo 的原因有两个：
-
--   缓存 props，从而防止组件重渲染
--   缓存某些值，从而避免在每次重渲染时执行开销昂贵的计算任务
-
-这里先看官方文档给的一些例子：
-
-**缓存 props，从而防止组件重渲染**
-
-假设 `TodoList` 组件将 `visibleTodos` 作为 props 传递给子 `List` 组件
-
-```JavaScript
+```jsx
 function TodoList({ todos, tab, theme }) {
-  // …
+  // 每次渲染都重新过滤一万条
+  const visibleTodos = filterTodos(todos, tab);
+  return <div className={theme}>{/* ... */}</div>;
+}
+
+function TodoList({ todos, tab, theme }) {
+  // todos 和 tab 没变时，复用上次的过滤结果
+  const visibleTodos = useMemo(
+    () => filterTodos(todos, tab),
+    [todos, tab]
+  );
+  return <div className={theme}>{/* ... */}</div>;
+}
+```
+
+`calculateValue` 应该是个纯函数，依赖数组里放它用到的响应式变量，React 用 `Object.is` 逐个比依赖。但是计算本身很快的话，缓存没有意义，过滤十条数据还套 `useMemo`，纯属给代码加噪音。
+
+## 缓存 props 配合 memo
+
+`useMemo` 的第二个用处是稳住传给子组件的 props。`visibleTodos` 是数组，不缓存的话每次渲染都是新引用，子组件哪怕包了 `memo`，看到 `items` 变了还是得重渲染。下面的代码把两边接上：
+
+```jsx
+const List = memo(function List({ items }) {
+  // 渲染很贵
+  return <ul>{/* ... */}</ul>;
+});
+
+function TodoList({ todos, tab, theme }) {
+  const visibleTodos = useMemo(
+    () => filterTodos(todos, tab),
+    [todos, tab]
+  );
   return (
     <div className={theme}>
       <List items={visibleTodos} />
@@ -109,59 +93,17 @@ function TodoList({ todos, tab, theme }) {
 }
 ```
 
-如果当 theme 发生变化时，theme 也会跟着重新渲染，如果 List 渲染是一个非常耗时的组件，那么 theme 的变化导致 List 组件重渲染是非常没有必要的，因此，可以通过 memo 来创建 List 组件，并且 visibleTodos 是非原始类型的话就要用 useMemo 去缓存，这样在 List 的 props 没有发生变化时，而它的父组件重渲染不会导致 List 重渲染。
+这个时候主题切换只改 `theme`，`visibleTodos` 引用不变，`List` 就跳过了。其实这里有个前提经常被忽略：缓存 props 只有在子组件被 `memo` 包住、并且每个 prop 都稳住的时候才有意义。漏一个内联对象 `{}` 或者内联函数，`memo` 当场失效，前面缓存的全白费。
 
-**对 useMemo 的思考**：
+## 函数 prop 用 useCallback
 
-其实通过这个例子可以看出，只有一种情况下，缓存 props 是有意义的。那就是在每个 prop 都被缓存的情况下，并且组件本身是被记忆化的时候，使用 useMemo 去缓存 props 才是有效的优化手段。
+函数也一样，每次渲染都是新引用。`Form` 包了 `memo`，但是 `onSubmit` 每次都换，照样重渲染。下面的代码先看用 `useMemo` 包函数的写法：
 
-**缓存某些值，从而避免在每次重渲染时执行开销昂贵的计算任务**
-
-默认情况下，React 会在每次重新渲染时重新运行整个组件。例如，如果 `TodoList` 更新了 state 或从父组件接收到新的 props，`filterTodos` 函数将会重新运行：
-
-```JavaScript
-function TodoList({ todos, tab, theme }) {
-  const visibleTodos = filterTodos(todos, tab); // ❌ Bad
-  // …
-}
-
-function TodoList({ todos, tab, theme }) {
-  const visibleTodos = useMemo(() => filterTodos(todos, tab), [todos, tab]); // ✔ Good
-  // …
-}
-```
-
-如果计算速度很快，这将不会产生问题。但是，当正在过滤转换一个大型数组，或者进行一些昂贵的计算，而数据没有改变，那么可能希望跳过这些重复计算。如果 `todos` 与 `tab` 都与上次渲染时相同，那么像之前那样将计算函数包装在 `useMemo` 中，便可以重用已经计算过的 `visibleTodos`。
-
-**在子组件的 props 接收函数时，记忆传递给子组件的函数**
-
-假设 `Form` 组件被包裹在 `memo` 中，你想将一个函数作为 props 传递给它：
-
-```JavaScript
-function ProductPage({ productId, referrer }) {
-  function handleSubmit(orderDetails) {
-    post('/product/' + productId + '/buy', {
-      referrer,
-      orderDetails
-    });
-  }
-
-  return <Form onSubmit={handleSubmit} />;
-}
-```
-
-正如 `{}` 每次都会创建不同的对象一样，像 `function() {}` 这样的函数声明和像 `() => {}` 这样的表达式在每次重新渲染时都会产生一个 **不同** 的函数。就其本身而言，创建一个新函数不是问题。这不是可以避免的事情！但是，如果 `Form` 组件被记忆了，大概你想在没有 props 改变时跳过它的重新渲染。**总是** 不同的 props 会破坏 `Form`的记忆化。
-
-因此，需要通过记忆这个函数去避免破坏组件的记忆化：
-
-```JavaScript
+```jsx
 function Page({ productId, referrer }) {
   const handleSubmit = useMemo(() => {
     return (orderDetails) => {
-      post('/product/' + productId + '/buy', {
-        referrer,
-        orderDetails
-      });
+      post("/product/" + productId + "/buy", { referrer, orderDetails });
     };
   }, [productId, referrer]);
 
@@ -169,45 +111,49 @@ function Page({ productId, referrer }) {
 }
 ```
 
-`useMemo`去记忆函数的写法不太优雅，因此，还有一个 hook `useCallback`可以更优雅的去实现：
+能用，但是绕。如果用 `useCallback` 的话，少一层 return，意思也更直白：
 
-```JavaScript
+```jsx
 function Page({ productId, referrer }) {
-  const handleSubmit = useCallback((orderDetails) => {
-    post('/product/' + productId + '/buy', {
-      referrer,
-      orderDetails
-    });
-  }, [productId, referrer]);
+  const handleSubmit = useCallback(
+    (orderDetails) => {
+      post("/product/" + productId + "/buy", { referrer, orderDetails });
+    },
+    [productId, referrer]
+  );
 
   return <Form onSubmit={handleSubmit} />;
 }
 ```
 
-这里再提一个我曾经踩过的坑
+判断很简单：缓存值用 `useMemo`，缓存函数用 `useCallback`。两个本质上是同一个机制，`useCallback(fn, deps)` 就等于 `useMemo(() => fn, deps)`。
 
-> const searchOptions = useMemo(() => {
->
-> matchMode: 'whole-word',
->
-> text: text
->
-> }, [text]);
+## 返回对象时少一对括号
 
-这个写法是错误的，searchOptions 是 undefined！
+这里有个踩过的坑。下面的代码想缓存一个搜索配置对象，结果 `searchOptions` 是 `undefined`：
 
-因为 在 JavaScript 中，`() => {` 是箭头函数体的开始标志，因此 `{` 大括号不是对象的一部分。这就是它不返回对象并导致错误的原因。所以需要通过添加像 `({` 与 `})` 这样的括号来修复它：
+```jsx
+const searchOptions = useMemo(() => {
+  matchMode: "whole-word",
+  text: text
+}, [text]);
+```
 
-> const searchOptions = useMemo(() => ({
->
-> matchMode: 'whole-word',
->
-> text: text
->
-> }), [text]);
+原因其实在 JavaScript 本身：`() => {` 里的 `{` 是函数体的开始，不是对象。函数体里没有 return，自然返回 `undefined`，`matchMode:` 还被当成了标签。修法是给对象加括号 `() => ({ ... })`，但是这种写法读着别扭，直接写 return 最清楚：
 
-但是这种写法还是不太优雅，最好还是用 return 去返回对象。
+```jsx
+const searchOptions = useMemo(() => {
+  return {
+    matchMode: "whole-word",
+    text: text,
+  };
+}, [text]);
+```
 
-总结一下：如果一个值或一个函数被包装在这些钩子之一中，React 将在初始渲染期间缓存它，并在连续渲染期间返回对该保存值的引用。如果没有它，数组、对象或函数等非原始值将在每次重新渲染时从头开始重新创建。当重渲染需要比较这些值时，缓存是非常有用的。
+## 先想想能不能不用
 
-但是也要意识到一点，`useMemo` 和 `useCallback` 只有在**重渲染的过程中**才有用。在初始渲染过程中，它们不仅是无用的，甚至是有害的：它们会让 React 做很多额外的工作。这意味着你的应用在初始渲染过程中会**稍稍更慢**一些。并且，如果你的应用有数百个这些 hooks 分布在各处，那么这些轻微的影响初始渲染的作用就可以被观察到。
+再来看看替代方案。很多重渲染其实不用 `memo` 也能躲：把状态往下挪到真正用它的组件里，或者把不依赖状态的部分用 `children` 传进来，父组件状态变化时这部分根本不参与。结构上躲开，比到处包 `memo` 维护成本低。
+
+真要包的时候记住边界：`memo` 和 `useMemo` 都只是性能优化，不是保证，React 仍然可能重渲染。组件自己 state 变了、读的 Context 变了，包了 `memo` 也照样渲染。
+
+还有一个代价在首次渲染上。这个时候缓存还没派上用场，React 却要多做一轮依赖比较和存储，首屏反而稍慢。一个应用里散布几百个 `useMemo` 和 `useCallback`，这个开销就看得出来了。所以只在确认贵的地方用，不要见组件就包。

@@ -1,65 +1,48 @@
 ---
 author: Marshall
-pubDatetime: 2025-08-05T07:17:19Z
+pubDatetime: 2026-05-22T11:36:00Z
 title: "Profiler"
 slug: react-profiler
 featured: false
-draft: true
+draft: false
 tags:
   - React
-description: "进行性能分析会增加一些额外的开销，因此 在默认情况下，它在生产环境中是被禁用的。如果要启用生产环境下的性能分析，你需要启用 特殊的带有性能分析功能的生产构建(例如 yarn build --profi"
+description: "页面卡但不知道卡在哪棵子树。用 Profiler 包住组件，onRender 回调里 actualDuration 和 baseDuration 一比就知道 memo 有没有起作用。"
 ---
 
-`<Profiler>` 允许你编程式测量 React 树的渲染性能。
+页面点了没反应、输入框打字延迟，怀疑是某个组件重渲染太重。靠猜不靠谱，得量。React DevTools 的 Profiler 面板能录一次交互看火焰图，但是有时候想把测量结果打进日志、或者在自动化测试里断言渲染耗时，这个时候就需要编程式的 `<Profiler>` 组件。
 
-## Reference
+用法就是把要测的子树包起来，给一个 id 和 onRender 回调，子树每次提交更新，React 就调用一次回调，把这次渲染花了多久传进来。
 
-### <Profiler />
+## onRender 拿到什么
 
-```JavaScript
+下面的代码是最小用法，包住整个 App：
+
+```jsx
 <Profiler id="App" onRender={onRender}>
   <App />
 </Profiler>
-```
 
-#### **参数**
-
--   `id`：字符串，用于标识正在测量的 UI 部分。
--   `onRender`：`onRender` 回调函数，当包裹的组件树更新时，React 都会调用它。它接收有关渲染内容和所花费时间的信息。
-
-#### **注意**
-
--   进行性能分析会增加一些额外的开销，因此 **在默认情况下，它在生产环境中是被禁用的**。如果要启用生产环境下的性能分析，你需要启用一个 特殊的带有性能分析功能的生产构建。
-
-### onRender (callback)
-
-```JavaScript
 function onRender(id, phase, actualDuration, baseDuration, startTime, commitTime) {
+  console.log(id, phase, actualDuration, baseDuration);
 }
 ```
 
-#### 参数
+参数逐个看：
 
--   `id`：字符串，为 `<Profiler>` 树的 `id` 属性，用于标识刚刚提交的部分。如果使用多个 profiler，可以通过此属性识别提交的是树中的哪一部分。
--   `phase`：为 `"mount"`、`"update"` 或 `"nested-update"` 中之一。这可以让你知道组件树是首次挂载还是由于 props、state 或 hook 的更改而重新渲染。
--   `actualDuration`：在此次更新中，渲染 `<Profiler>` 组件树的毫秒数。这可以显示子树在使用记忆化（例如 `memo` 和 `useMemo`）后的效果如何。理想情况下，此值在挂载后应显著减少，因为许多后代组件只会在特定的 props 变化时重新渲染。
--   `baseDuration`：估算在没有任何优化的情况下重新渲染整棵 `<Profiler>` 子树所需的毫秒数。它通过累加树中每个组件的最近一次渲染持续时间来计算。此值估计了渲染的最差情况成本（例如初始挂载或没有使用记忆化的树）。将其与 `actualDuration` 进行比较，以确定记忆化是否起作用。
--   `startTime`：当 React 开始渲染此次更新时的时间戳。
--   `commitTime`：当 React 提交此次更新时的时间戳。此值在提交的所有 profiler 中共享，如果需要，可以对它们进行分组。
+- `id`：就是 Profiler 上写的那个字符串，多个 Profiler 时靠它区分是哪部分。
+- `phase`：`mount`、`update` 或 `nested-update`，区分首次挂载还是后续更新。
+- `actualDuration`：这次实际渲染这棵子树的毫秒数。
+- `baseDuration`：估算值，假设没有任何 memo 优化、整棵子树重渲染要花多久，按每个组件最近一次渲染耗时累加。
+- `startTime`、`commitTime`：这次更新开始渲染和提交的时间戳。commitTime 在同一次提交的所有 Profiler 之间是共享的，可以拿来把几棵子树的记录归到同一次提交。
 
-## **测量应用的不同部分**
+真正有用的是 actualDuration 和 baseDuration 的对比。假设 Sidebar 的 baseDuration 是 12ms，加了 memo 之后 update 时 actualDuration 降到 0.3ms，说明优化生效，大部分子组件被跳过了。如果 actualDuration 一直贴着 baseDuration，比如 11.8ms 对 12ms，那 memo 等于没起作用，要去查 props 是不是每次都是新引用。挂载时两者接近是正常的，优化效果要看 update 阶段。
 
-```JavaScript
-<App>
-  <Profiler id="Sidebar" onRender={onRender}>
-    <Sidebar />
-  </Profiler>
-  <Profiler id="Content" onRender={onRender}>
-    <Content />
-  </Profiler>
-</App>
+## 分开测、嵌套测
 
-// 还可以嵌套使用
+一棵树测出一个总数还不够定位。下面的代码把侧边栏和内容区分开测，内容区里再嵌套测编辑器：
+
+```jsx
 <App>
   <Profiler id="Sidebar" onRender={onRender}>
     <Sidebar />
@@ -75,4 +58,12 @@ function onRender(id, phase, actualDuration, baseDuration, startTime, commitTime
 </App>
 ```
 
-进行性能分析会增加一些额外的开销，因此 **在默认情况下，它在生产环境中是被禁用的**。如果要启用生产环境下的性能分析，你需要启用 [特殊的带有性能分析功能的生产构建](https://fb.me/react-profiling)(例如 yarn build --profile)。
+可以看出嵌套之后 Editor 的耗时同时算在 Content 里，两边相减就是 Preview 和 Content 本身的开销。定位卡顿一般就这样一层层往下收窄，先看哪棵子树 actualDuration 最大，再往里加 Profiler。
+
+和 DevTools 面板比，`<Profiler>` 的好处是数据在代码里，能上报、能写断言；坏处是对代码有侵入，包一层组件，测完还得拆。只是一次性排查问题，DevTools 面板更省事，不用改代码；要长期监控某块区域的渲染耗时，或者 CI 里卡性能回归，才值得把 Profiler 留在代码里。
+
+## 生产环境默认关着
+
+性能分析本身有额外开销，所以生产构建里 Profiler 默认是禁用的，onRender 不会调用。真要在生产环境测，得换带 profiling 的特殊生产构建，比如 `yarn build --profile`。
+
+这个坑容易踩在「本地测得好好的，上线日志里一条记录都没有」，其实就是生产构建把 Profiler 关了。另外 actualDuration 是开发构建下量的，开发构建本身比生产慢，数字只能横向对比、看相对变化，拿它当用户实际感受到的耗时会偏大。
