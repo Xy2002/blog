@@ -19,6 +19,7 @@ import {
 } from "@shikijs/transformers";
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
+import { rehypeBeautifulMermaid } from "./src/utils/rehypeBeautifulMermaid";
 import {
   inlineTocDeprecation,
   rehypeInlineToc,
@@ -55,6 +56,7 @@ export default defineConfig({
         rehypeInlineToc,
         rehypeCallouts,
         rehypeTableWrapper,
+        rehypeBeautifulMermaid,
       ],
     }),
     shikiConfig: {
