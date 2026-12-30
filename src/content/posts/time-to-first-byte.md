@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "Time to First Byte"
-slug: time-to-first-byte
 featured: false
 draft: false
 tags:

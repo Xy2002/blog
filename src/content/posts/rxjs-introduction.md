@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "RxJS 入门"
-slug: rxjs-introduction
 featured: false
 draft: false
 tags:

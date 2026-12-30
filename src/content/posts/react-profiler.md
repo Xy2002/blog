@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-05-22T11:36:00Z
 title: "Profiler"
-slug: react-profiler
 featured: false
 draft: false
 tags:

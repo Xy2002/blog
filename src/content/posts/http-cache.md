@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-20T03:32:49Z
 title: "HTTP 缓存"
-slug: http-cache
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "关键渲染路径"
-slug: critical-rendering-path
 featured: false
 draft: false
 tags:

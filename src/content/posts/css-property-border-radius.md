@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "border-radius"
-slug: css-property-border-radius
 featured: false
 draft: false
 tags:

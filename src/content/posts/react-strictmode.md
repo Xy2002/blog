@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:18Z
 title: "StrictMode"
-slug: react-strictmode
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:08Z
 title: "Redux"
-slug: redux
 featured: false
 draft: false
 tags:

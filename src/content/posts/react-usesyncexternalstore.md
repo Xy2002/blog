@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:39Z
 title: "useSyncExternalStore"
-slug: react-usesyncexternalstore
 featured: false
 draft: false
 tags:

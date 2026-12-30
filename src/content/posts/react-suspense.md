@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:19Z
 title: "Suspense"
-slug: react-suspense
 featured: false
 draft: false
 tags:

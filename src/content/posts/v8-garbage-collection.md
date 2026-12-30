@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "V8 垃圾回收"
-slug: v8-garbage-collection
 featured: false
 draft: false
 tags:

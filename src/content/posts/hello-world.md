@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-12-30T15:00:00Z
 title: 你好，新主页
-slug: hello-world
 featured: true
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "Style Observer：观测 CSS 属性变化"
-slug: style-observer-css-property-changes
 featured: false
 draft: false
 tags:

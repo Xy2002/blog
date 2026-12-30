@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "浏览器工作原理"
-slug: how-browsers-work
 featured: false
 draft: false
 tags:

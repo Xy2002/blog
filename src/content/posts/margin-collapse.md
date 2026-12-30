@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-19T07:44:36Z
 title: "边距折叠(Margin Collapse)"
-slug: margin-collapse
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:07Z
 title: "React 合成事件"
-slug: react-synthetic-events
 featured: false
 draft: false
 tags:

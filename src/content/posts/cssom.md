@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "CSSOM"
-slug: cssom
 featured: false
 draft: false
 tags:

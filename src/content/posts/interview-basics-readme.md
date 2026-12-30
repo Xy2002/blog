@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-19T10:22:46Z
 title: "前端基础知识复习清单"
-slug: interview-basics-readme
 featured: false
 draft: false
 tags:

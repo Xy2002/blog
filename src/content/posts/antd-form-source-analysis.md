@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:26:07Z
 title: "antd Form 为什么要用 Form.Item 包一层"
-slug: antd-form-source-analysis
 featured: false
 draft: false
 tags:

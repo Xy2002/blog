@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-05-20T14:08:00Z
 title: "useInsertionEffect"
-slug: react-useinsertioneffect
 featured: false
 draft: false
 tags:

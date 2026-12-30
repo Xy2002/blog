@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "块元素的默认 width"
-slug: block-element-default-width
 featured: false
 draft: false
 tags:

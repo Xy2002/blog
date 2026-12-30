@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-05-25T15:42:00Z
 title: "React 开发者工具"
-slug: react-devtools
 featured: false
 draft: false
 tags:

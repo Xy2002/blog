@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "CSR、SSR、SSG、ISR 怎么选"
-slug: react-rendering-strategies-csr-ssr-ssg-isr
 featured: false
 draft: false
 tags:

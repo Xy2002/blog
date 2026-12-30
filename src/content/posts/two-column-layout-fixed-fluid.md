@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "左侧固定、右侧自适应的两栏布局"
-slug: two-column-layout-fixed-fluid
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:26:51Z
 title: "React Fiber"
-slug: react-fiber
 featured: false
 draft: false
 tags:

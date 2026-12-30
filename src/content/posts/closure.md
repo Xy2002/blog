@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-20T02:10:47Z
 title: "闭包"
-slug: closure
 featured: false
 draft: false
 tags:

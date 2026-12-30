@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:25:45Z
 title: "Class 组件的 HOC 和 Render Props"
-slug: react-class-hoc-render-props
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "Symbol 的静态属性"
-slug: symbol-static-properties
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:38Z
 title: "useTransition"
-slug: react-usetransition
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:39Z
 title: "useReducer"
-slug: react-usereducer
 featured: false
 draft: false
 tags:

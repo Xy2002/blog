@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:25Z
 title: "zustand"
-slug: zustand
 featured: false
 draft: false
 tags:

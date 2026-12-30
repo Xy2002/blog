@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "居中技巧"
-slug: centering-trick
 featured: false
 draft: false
 tags:

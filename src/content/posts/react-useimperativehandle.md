@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:18Z
 title: "useImperativeHandle"
-slug: react-useimperativehandle
 featured: false
 draft: false
 tags:

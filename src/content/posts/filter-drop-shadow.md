@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "filter - drop shadow"
-slug: filter-drop-shadow
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-05-18T10:24:00Z
 title: "React DnD"
-slug: react-dnd
 featured: false
 draft: false
 tags:

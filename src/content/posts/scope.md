@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "作用域"
-slug: scope
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "call、apply和bind"
-slug: call-apply-bind
 featured: false
 draft: false
 tags:

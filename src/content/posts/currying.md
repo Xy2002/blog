@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-01-07T07:36:30Z
 title: "柯里化"
-slug: currying
 featured: false
 draft: false
 tags:

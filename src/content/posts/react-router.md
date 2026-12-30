@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:28:00Z
 title: "React Router"
-slug: react-router
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-20T03:00:32Z
 title: "HTTPS"
-slug: https
 featured: false
 draft: false
 tags:

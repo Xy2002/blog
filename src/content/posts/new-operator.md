@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "new 做了什么"
-slug: new-operator
 featured: false
 draft: false
 tags:

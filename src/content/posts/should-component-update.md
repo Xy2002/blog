@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:00Z
 title: "shouldComponentUpdate"
-slug: should-component-update
 featured: false
 draft: false
 tags:

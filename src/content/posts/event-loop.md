@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "事件循环"
-slug: event-loop
 featured: false
 draft: false
 tags:

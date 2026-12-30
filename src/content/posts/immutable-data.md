@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:25:41Z
 title: "不可变数据"
-slug: immutable-data
 featured: false
 draft: false
 tags:

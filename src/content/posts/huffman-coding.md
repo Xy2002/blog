@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-03-19T07:55:56Z
 title: "哈夫曼编码"
-slug: huffman-coding
 featured: false
 draft: false
 tags:

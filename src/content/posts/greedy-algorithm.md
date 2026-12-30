@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "贪心算法"
-slug: greedy-algorithm
 featured: false
 draft: false
 tags:

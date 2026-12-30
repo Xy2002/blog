@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:26:07Z
 title: "错误边界"
-slug: react-error-boundary
 featured: false
 draft: false
 tags:

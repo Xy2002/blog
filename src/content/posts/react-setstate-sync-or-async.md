@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2026-04-12T13:27:08Z
 title: "setState 是同步还是异步"
-slug: react-setstate-sync-or-async
 featured: false
 draft: false
 tags:

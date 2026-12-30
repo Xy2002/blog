@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "Class 组件和 Hooks 的区别"
-slug: react-class-vs-hooks
 featured: false
 draft: false
 tags:

@@ -2,7 +2,6 @@
 author: Marshall
 pubDatetime: 2025-08-05T07:17:19Z
 title: "createPortal"
-slug: react-create-portal
 featured: false
 draft: false
 tags:
